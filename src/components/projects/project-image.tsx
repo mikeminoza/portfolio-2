@@ -76,7 +76,8 @@ export function ProjectImage({
       sizes={sizes}
       loading={priority === "high" ? "eager" : "lazy"}
       fetchPriority={priority}
-      placeholder={cover?.lqip ? "blur" : "empty"}
+      // The first picture is there by the first paint, so a preview only gets in its way.
+      placeholder={cover?.lqip && priority !== "high" ? "blur" : "empty"}
       blurDataURL={cover?.lqip}
       onError={() => setFailures(failures + 1)}
       className={cn("h-auto w-full object-cover", className)}
