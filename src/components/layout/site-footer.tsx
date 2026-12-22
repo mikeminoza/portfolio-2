@@ -1,5 +1,6 @@
 import { Monogram } from "@/components/layout/monogram";
 import { ResumeButton } from "@/components/resume/resume-button";
+import { EmailLink } from "@/components/ui/email-link";
 import { Icon } from "@/components/ui/icons";
 import { PageLink } from "@/components/ui/page-link";
 import type { Profile, Project } from "@/lib/content";
@@ -29,13 +30,20 @@ export function SiteFooter({
         <h2 className="-ml-[0.05em] text-balance text-[clamp(3.75rem,13vw,13.5rem)] leading-[0.92] font-medium tracking-[-0.06em]">
           {heading}
         </h2>
-        <a
-          href={`mailto:${profile.email}`}
-          className="text-link mt-8 max-w-full text-[clamp(1.15rem,2.7vw,2.5rem)] tracking-[-0.035em]"
+        <EmailLink
+          address={profile.email}
+          className="group text-link relative mt-8 max-w-full text-[clamp(1.15rem,2.7vw,2.5rem)] tracking-[-0.035em]"
         >
           <span className="min-w-0 [overflow-wrap:anywhere]">{profile.email}</span>
-          <Icon name="upRight" className="size-[0.8em]" />
-        </a>
+          <Icon name="upRight" className="size-[0.8em] group-data-copied:hidden" />
+          <Icon name="check" className="hidden size-[0.8em] group-data-copied:block" />
+          <span
+            aria-hidden
+            className="absolute top-full left-0 mt-1.5 text-base tracking-normal text-muted opacity-0 transition-opacity group-data-copied:opacity-100"
+          >
+            Address copied
+          </span>
+        </EmailLink>
         <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-2 pb-12 md:mt-14 md:pb-16">
           {services && (
             <PageLink href={services.href} className="text-link py-2">

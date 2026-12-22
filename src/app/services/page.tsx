@@ -4,6 +4,7 @@ import { JsonLd } from "@/components/layout/json-ld";
 import { SiteFrame } from "@/components/layout/site-frame";
 import { ServiceList } from "@/components/services/service-list";
 import { Steps } from "@/components/services/steps";
+import { EmailLink } from "@/components/ui/email-link";
 import { Headline } from "@/components/ui/headline";
 import { Icon } from "@/components/ui/icons";
 import { getProfile, getProjects, getServices } from "@/lib/content";
@@ -13,11 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const [services, profile] = await Promise.all([getServices(), getProfile()]);
   if (!services.visible) return {};
 
-  const title = `${services.label} — ${profile.name}`;
+  const title = `${services.label} — ${profile.name}, ${profile.title}`;
   const description = clampDescription(services.intro);
 
   return {
-    title: services.label,
+    title: { absolute: title },
     description,
     alternates: { canonical: "/services" },
     openGraph: { title, description, url: "/services", siteName: profile.name, type: "website" },
@@ -33,8 +34,6 @@ export default async function ServicesPage() {
   ]);
   if (!services.visible) notFound();
 
-  const email = `mailto:${profile.email}?subject=${encodeURIComponent("A project for you")}`;
-
   return (
     <>
       <JsonLd data={buildServicesData(services, profile)} />
@@ -49,13 +48,21 @@ export default async function ServicesPage() {
             <p className="max-w-[36rem] text-pretty text-[clamp(1.0625rem,1.5vw,1.5rem)] leading-[1.45] tracking-[-0.012em]">
               {services.intro}
             </p>
-            <a
-              href={email}
-              className="inline-flex h-12 items-center gap-2.5 rounded-full bg-foreground px-6 font-medium text-background transition-[scale] hover:scale-[1.03] active:scale-[0.98]"
+            <EmailLink
+              address={profile.email}
+              subject="A project for you"
+              className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-foreground px-6 font-medium text-background transition-[scale] hover:scale-[1.03] active:scale-[0.98]"
             >
-              <Icon name="mail" className="size-5" />
-              {services.button}
-            </a>
+              <Icon name="mail" className="size-5 group-data-copied:hidden" />
+              <Icon name="check" className="hidden size-5 group-data-copied:block" />
+              {/* Both share a cell, so the button keeps its width. */}
+              <span className="grid">
+                <span className="col-start-1 row-start-1 group-data-copied:opacity-0">{services.button}</span>
+                <span aria-hidden className="col-start-1 row-start-1 opacity-0 group-data-copied:opacity-100">
+                  Address copied
+                </span>
+              </span>
+            </EmailLink>
           </div>
         </section>
         <ServiceList items={services.items} projects={projects} />
