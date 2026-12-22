@@ -10,6 +10,9 @@ export type AnswerSource = "gemini" | "scripted";
 
 export type Reply = ChatAnswer & { source: AnswerSource };
 
+/** Too many questions: seconds until the next one is taken. */
+export type Limited = { retryIn: number };
+
 /**
  * Asks Gemini, falling back to the scripted engine.
  *
@@ -20,7 +23,7 @@ export type Reply = ChatAnswer & { source: AnswerSource };
 export async function ask(
   question: string,
   context: ChatContext,
-): Promise<Reply> {
+): Promise<Reply | Limited> {
   const scripted = (): Reply => ({
     ...scriptedAnswer(question, context),
     source: "scripted",
@@ -33,6 +36,10 @@ export async function ask(
       body: JSON.stringify({ question }),
     });
 
+    // Said out loud rather than answered from the script, or it is no limit.
+    if (response.status === 429) {
+      return { retryIn: Number(response.headers.get("retry-after")) || 60 };
+    }
     if (!response.ok) return scripted();
 
     const payload: unknown = await response.json();

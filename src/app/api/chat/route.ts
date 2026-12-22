@@ -7,34 +7,35 @@ export const dynamic = "force-dynamic";
 const MAX_QUESTION_LENGTH = 300;
 
 /**
- * Fixed-window throttle. In-memory on purpose — a shared store would be real
- * infrastructure for a portfolio. Serverless instances don't share this, so
- * the limit is per instance: enough to stop a curious visitor burning quota,
- * not a security control.
+ * How many questions one visitor may ask. In-memory on purpose — a shared
+ * store would be real infrastructure for a portfolio. Serverless instances
+ * don't share this, so the limit is per instance: enough to stop a visitor
+ * burning quota, not a security control.
  */
-const WINDOW_MS = 60_000;
-const MAX_PER_WINDOW = 15;
-const windows = new Map<string, { count: number; resetAt: number }>();
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const LIMITS = [
+  { window: MINUTE, max: 6 },
+  { window: HOUR, max: 40 },
+];
+const asked = new Map<string, number[]>();
 
+/** Seconds until this visitor may ask again; 0 counts the question and lets it through. */
 function throttle(key: string) {
   const now = Date.now();
-  const current = windows.get(key);
+  const times = (asked.get(key) ?? []).filter((time) => now - time < HOUR);
 
-  if (!current || now >= current.resetAt) {
-    windows.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    return { allowed: true, resetIn: WINDOW_MS / 1000 };
+  for (const { window, max } of LIMITS) {
+    // The question that has to age out before there is room for another.
+    const oldest = times.at(-max);
+    if (oldest && now - oldest < window) return Math.ceil((oldest + window - now) / 1000);
   }
 
-  current.count += 1;
-
-  if (windows.size > 5000) {
-    for (const [k, w] of windows) if (now >= w.resetAt) windows.delete(k);
+  asked.set(key, [...times, now]);
+  if (asked.size > 5000) {
+    for (const [other, last] of asked) if (now - last[last.length - 1] >= HOUR) asked.delete(other);
   }
-
-  return {
-    allowed: current.count <= MAX_PER_WINDOW,
-    resetIn: Math.max(1, Math.ceil((current.resetAt - now) / 1000)),
-  };
+  return 0;
 }
 
 function clientKey(request: Request) {
@@ -53,10 +54,10 @@ export async function POST(request: Request) {
     return json({ source: "unavailable", reason: "not_configured" }, 503);
   }
 
-  const limit = throttle(clientKey(request));
-  if (!limit.allowed) {
+  const wait = throttle(clientKey(request));
+  if (wait) {
     return json({ source: "unavailable", reason: "rate_limited" }, 429, {
-      "retry-after": String(limit.resetIn),
+      "retry-after": String(wait),
     });
   }
 

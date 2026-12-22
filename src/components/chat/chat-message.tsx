@@ -40,9 +40,12 @@ function linkify(text: string) {
 
 export function ChatBubble({
   message,
+  disabled,
   onAsk,
 }: {
   message: ChatMessage;
+  /** No new question can be sent right now. */
+  disabled: boolean;
   onAsk: (question: string) => void;
 }) {
   const fromVisitor = message.from === "visitor";
@@ -70,7 +73,12 @@ export function ChatBubble({
         <ul className="flex flex-wrap gap-1.5">
           {message.suggestions.map((suggestion) => (
             <li key={suggestion}>
-              <button type="button" onClick={() => onAsk(suggestion)}>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onAsk(suggestion)}
+                className="transition-opacity disabled:opacity-50"
+              >
                 <Tag size="sm" interactive>
                   {suggestion}
                 </Tag>

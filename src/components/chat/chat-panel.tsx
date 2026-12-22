@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { ChatBubble, type ChatMessage } from "@/components/chat/chat-message";
 import { Monogram } from "@/components/layout/monogram";
 import type { AskFn } from "@/components/panels/panels-provider";
@@ -18,6 +19,12 @@ import { toneStyle } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 import { Z } from "@/lib/z-layers";
 
+/** "40 seconds", "12 minutes". */
+function duration(seconds: number) {
+  const [count, unit] = seconds < 90 ? [seconds, "second"] : [Math.ceil(seconds / 60), "minute"];
+  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+}
+
 /**
  * Assistant panel.
  *
@@ -29,6 +36,9 @@ import { Z } from "@/lib/z-layers";
  * PanelsProvider owns the open state and can send an opening question. The
  * header takes the colour of the project on screen, and while there is one,
  * questions about it are offered above the input.
+ *
+ * One question at a time: nothing can be sent while an answer is on its way,
+ * nor while the server's limit on questions runs down.
  */
 export function ChatPanel({
   context,
@@ -45,6 +55,11 @@ export function ChatPanel({
 }) {
   const [draft, setDraft] = useState("");
   const [thinking, setThinking] = useState(false);
+  /** Seconds until the server takes another question. */
+  const [wait, setWait] = useState(0);
+  const paused = thinking || wait > 0;
+  /** The question holding things up, or "". A ref: two quick clicks land before a render. */
+  const asking = useRef("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   /** Which engine answered last — the header says so rather than guessing. */
   const [source, setSource] = useState<AnswerSource | null>(null);
@@ -67,13 +82,29 @@ export function ChatPanel({
     async (question: string) => {
       const trimmed = question.trim();
       if (!trimmed) return;
+      if (asking.current) {
+        // A different one, asked from the page meanwhile, waits in the box.
+        if (trimmed !== asking.current) setDraft(trimmed);
+        return;
+      }
 
+      asking.current = trimmed;
       push({ from: "visitor", text: trimmed });
       setDraft("");
       setThinking(true);
 
+      let retryIn = 0;
       try {
         const reply = await askAssistant(trimmed, context);
+        if ("retryIn" in reply) {
+          retryIn = reply.retryIn;
+          push({
+            from: "site",
+            text: `That’s a lot of questions at once. You can ask again in ${duration(retryIn)}.`,
+          });
+          setDraft((typed) => typed || trimmed);
+          return;
+        }
         setSource(reply.source);
         push({
           from: "site",
@@ -81,11 +112,22 @@ export function ChatPanel({
           suggestions: reply.suggestions,
         });
       } finally {
+        if (!retryIn) asking.current = "";
+        setWait(retryIn);
         setThinking(false);
       }
     },
     [context, push],
   );
+
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => {
+      if (wait === 1) asking.current = "";
+      setWait(wait - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
 
   // Greet once, on first open rather than on mount — nothing should happen
   // before the visitor asks. A ref rather than `messages.length`, because a
@@ -133,7 +175,7 @@ export function ChatPanel({
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
+        <m.div
           key="assistant-panel"
           data-chat-panel
           role="dialog"
@@ -161,9 +203,11 @@ export function ChatPanel({
                 fallback says the AI is unavailable instead.
               */}
               <p className="text-[0.8125rem] leading-snug">
-                {source === "scripted"
-                  ? "AI unavailable, using this site’s content"
-                  : "AI answers from this site’s content"}
+                {wait
+                  ? `You can ask again in ${duration(wait)}`
+                  : source === "scripted"
+                    ? "AI unavailable, using this site’s content"
+                    : "AI answers from this site’s content"}
               </p>
             </div>
             <button
@@ -189,6 +233,7 @@ export function ChatPanel({
               <ChatBubble
                 key={message.id}
                 message={message}
+                disabled={paused}
                 onAsk={(q) => void ask(q)}
               />
             ))}
@@ -205,8 +250,9 @@ export function ChatPanel({
                   <li key={question}>
                     <button
                       type="button"
+                      disabled={paused}
                       onClick={() => void ask(question)}
-                      className="flex min-h-8 items-center gap-1.5 rounded-full border border-border px-3 text-[0.8125rem] font-medium transition-colors hover:border-foreground"
+                      className="flex min-h-8 items-center gap-1.5 rounded-full border border-border px-3 text-[0.8125rem] font-medium transition-[border-color,opacity] enabled:hover:border-foreground disabled:opacity-50"
                     >
                       <span className="swatch" style={toneStyle(project.color)} />
                       {question}
@@ -237,13 +283,13 @@ export function ChatPanel({
             <button
               type="submit"
               aria-label="Send"
-              disabled={!draft.trim()}
+              disabled={paused || !draft.trim()}
               className="grid size-11 shrink-0 place-items-center rounded-full bg-foreground text-background transition-[scale,opacity] enabled:hover:scale-105 enabled:active:scale-95 disabled:opacity-40"
             >
               <Icon name="up" className="size-[1.1rem]" />
             </button>
           </form>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   );
@@ -254,7 +300,7 @@ function TypingDots() {
     <p className="label text-muted" aria-hidden>
       <span className="inline-flex gap-1">
         {[0, 1, 2].map((i) => (
-          <motion.span
+          <m.span
             key={i}
             className="size-1 rounded-full bg-accent"
             animate={{ opacity: [0.25, 1, 0.25] }}
