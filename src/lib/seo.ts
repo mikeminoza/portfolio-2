@@ -41,7 +41,7 @@ const PERSON_ID = absoluteUrl("/#person");
 const WEBSITE_ID = absoluteUrl("/#website");
 const PAGE_ID = absoluteUrl("/#webpage");
 
-/** Next serves the generated card here; `primaryImageOfPage` wants it absolute. */
+/** Next serves the generated card here. */
 const OG_IMAGE = absoluteUrl("/opengraph-image/card");
 
 /**
@@ -192,8 +192,8 @@ export function buildStructuredData({
     name: `${profile.name} — ${profile.title}`,
     description,
     isPartOf: { "@id": WEBSITE_ID },
-    about: { "@id": PERSON_ID },
-    primaryImageOfPage: OG_IMAGE,
+    mainEntity: { "@id": PERSON_ID },
+    primaryImageOfPage: { "@type": "ImageObject", url: OG_IMAGE },
     inLanguage: "en",
   };
 
@@ -214,12 +214,22 @@ export function buildServicesData(page: ServicesPage, profile: Profile) {
 
   return {
     "@context": "https://schema.org",
-    "@graph": page.items.map(({ title, text }) => ({
-      "@type": "Service",
-      name: title,
-      description: text,
-      url: absoluteUrl("/services"),
-      provider,
-    })),
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: profile.name, item: absoluteUrl("/") },
+          { "@type": "ListItem", position: 2, name: page.label },
+        ],
+      },
+      ...page.items.map(({ title, text }) => ({
+        "@type": "Service",
+        name: title,
+        serviceType: title,
+        description: text,
+        url: absoluteUrl("/services"),
+        provider,
+      })),
+    ],
   };
 }

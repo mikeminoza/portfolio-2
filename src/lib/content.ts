@@ -8,6 +8,7 @@ import {
   educationQuery,
   experienceQuery,
   homepageQuery,
+  lastEditQuery,
   profileQuery,
   projectsQuery,
   servicesQuery,
@@ -98,6 +99,8 @@ export type Profile = {
   timeZone?: string;
   /** Address of the uploaded PDF. No upload, no link. */
   resume?: string;
+  /** Google Search Console's proof that the site is his. */
+  googleVerification?: string;
   socials: { label: string; href: string }[];
 };
 
@@ -213,6 +216,7 @@ type ProfileResult = {
   location?: string;
   timeZone?: string | null;
   resume?: string | null;
+  googleVerification?: string | null;
   socials?: ({ label?: string; href?: string } | null)[] | null;
 } | null;
 
@@ -427,6 +431,10 @@ async function fetchProfile(): Promise<Profile> {
     location,
     timeZone: readTimeZone(profile.timeZone, location),
     resume: profile.resume ?? undefined,
+    // Google offers a whole <meta> tag to copy; take the code out of it.
+    googleVerification:
+      profile.googleVerification?.match(/content="([^"]+)"/)?.[1] ??
+      (profile.googleVerification?.trim() || undefined),
     socials: (profile.socials ?? [])
       .filter((s): s is { label: string; href: string } =>
         Boolean(s?.label && s?.href),
@@ -554,6 +562,12 @@ async function fetchEducation(): Promise<Education[]> {
     period: e.period ?? "",
     honors: e.honors ?? undefined,
   }));
+}
+
+/** `undefined` without a CMS: a guess would tell search engines nothing. */
+export async function getLastEdit(): Promise<string | undefined> {
+  if (!isSanityConfigured) return undefined;
+  return (await getClient().fetch<string | null>(lastEditQuery, {}, fetchOptions)) ?? undefined;
 }
 
 /**

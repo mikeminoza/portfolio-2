@@ -131,6 +131,14 @@ export const profile = defineType({
         "Not shown on the page. The first paragraph is the description in search results, which cut it at about 160 characters. The assistant can use all of them.",
       validation: (rule) => rule.required().min(1),
     }),
+    defineField({
+      name: "googleVerification",
+      title: "Google Search Console code",
+      type: "string",
+      group: "search",
+      description:
+        "Proves to Google that the site is yours. In Search Console, add the site as a URL prefix, choose HTML tag, and paste what it gives you here.",
+    }),
   ],
   preview: {
     select: { title: "name", subtitle: "title" },

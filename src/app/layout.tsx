@@ -21,6 +21,8 @@ const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
   display: "swap",
+  // Only the coding challenge uses it, so it loads when that opens.
+  preload: false,
 });
 
 /**
@@ -55,8 +57,8 @@ export async function generateMetadata(): Promise<Metadata> {
     authors: [{ name: profile.name, url: siteUrlObject.toString() }],
     creator: profile.name,
     publisher: profile.name,
-    // One page, one canonical. Anything with a query string or a stray
-    // trailing path still points back here.
+    // The homepage; every other page sets its own. An address with a query
+    // string still points back to the plain one.
     alternates: { canonical: "/" },
     openGraph: {
       title,
@@ -82,6 +84,9 @@ export async function generateMetadata(): Promise<Metadata> {
         "max-video-preview": -1,
       },
     },
+    ...(profile.googleVerification && {
+      verification: { google: profile.googleVerification },
+    }),
     // The page prints an email address; leave it as text rather than letting
     // iOS turn it into a tappable link it styles itself.
     formatDetection: { email: false, address: false, telephone: false },

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getServices } from "@/lib/content";
+import { getLastEdit, getServices } from "@/lib/content";
 import { absoluteUrl } from "@/lib/site";
 
 /**
@@ -8,12 +8,12 @@ import { absoluteUrl } from "@/lib/site";
  * purpose.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { visible } = await getServices();
+  const [{ visible }, lastModified] = await Promise.all([getServices(), getLastEdit()]);
 
   return [
     {
       url: absoluteUrl("/"),
-      lastModified: new Date(),
+      lastModified,
       changeFrequency: "monthly",
       priority: 1,
     },
@@ -21,7 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ? [
           {
             url: absoluteUrl("/services"),
-            lastModified: new Date(),
+            lastModified,
             changeFrequency: "monthly" as const,
             priority: 0.8,
           },

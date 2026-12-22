@@ -21,6 +21,12 @@ export const homepageQuery = defineQuery(`
   }
 `);
 
+/** When anything on the site last changed, for the sitemap. */
+export const lastEditQuery = defineQuery(`
+  *[_type in ["homepage", "services", "profile", "project", "role", "skillGroup", "education"]]
+    | order(_updatedAt desc)[0]._updatedAt
+`);
+
 export const servicesQuery = defineQuery(`
   *[_type == "services"][0]{
     visible,
@@ -47,6 +53,7 @@ export const profileQuery = defineQuery(`
     location,
     timeZone,
     "resume": resume.asset->url,
+    googleVerification,
     socials[]{ label, href }
   }
 `);
