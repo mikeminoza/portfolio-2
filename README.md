@@ -152,7 +152,9 @@ Personal. `lib/tools.ts` works this out. A tool in a project's stack
 but missing from Skills gets its own group. "Next.js", "NextJS" and "next" are
 treated as the same tool.
 
-Logos are symbols in `public/tool-logos.svg`, drawn from Simple Icons (CC0).
+Logos are symbols in `src/components/ui/tool-logos.svg`, drawn from Simple
+Icons (CC0). The build names the file after its contents, so browsers keep it
+until a logo changes.
 Each sits on its brand's colour, which fills the card on hover.
 A skill with neither a symbol nor an upload is listed as text.
 Uploads only load on addresses listed in Sanity under **API → CORS origins**.
@@ -298,8 +300,9 @@ platform scrollbar, which renders as a chunky light bar inside a dark panel.
 
 ### Limits
 
-Questions are capped at 300 characters and 15 per minute per IP, and answers
-at 400 output tokens. The throttle is in-memory, so it is per serverless
+Questions are capped at 300 characters, 6 per minute and 40 per hour per IP,
+and answers at 400 output tokens. The chat sends one question at a time and
+says how long to wait once the limit is reached. The throttle is in-memory, so it is per serverless
 instance — enough to stop a visitor burning quota, not a security control.
 
 `GEMINI_MODEL` is overridable because Google retires and renames model ids;
@@ -329,6 +332,13 @@ project so a fast scroll doesn't flick through all of them.
 Panels stick only when the window has room for a whole project (60rem by
 40rem). Each has a plain anchor before it, because a sticky element reports
 where it is stuck rather than where it belongs.
+
+### What loads when
+
+The assistant, the coding challenge and the résumé viewer are fetched when
+first opened; pointing at their buttons starts the download. Motion's features
+wait for the page to load (`LazyMotion` in `providers.tsx`), so animated
+elements are `m.div`, not `motion.div`, which would bring them all back.
 
 ### Reduced motion
 
@@ -384,7 +394,7 @@ and `/studio` shows a setup notice instead of crashing.
 
 ### Content model
 
-- **Profile** — singleton with name, role, availability, intro paragraphs, email, location, résumé PDF and socials.
+- **Profile** — singleton with name, role, availability, intro paragraphs, email, location, résumé PDF, socials and the Google Search Console code.
 - **Experience** — company, job title, period, employment type, projects, highlights, sort order.
 - **Project** — title, slug, summary, cover image, year, role, kind, stack,
   repo + demo URLs, sort order. `kind` is `professional` or `personal` and
@@ -393,9 +403,11 @@ and `/studio` shows a setup notice instead of crashing.
 - **Skill group** — title, items, sort order.
 - **Education** — singleton: degree, school, period, honours.
 
-Cover images go through Sanity's CDN via `urlFor()` in `src/sanity/client.ts`,
+Cover images go through Sanity's CDN via `urlFor()` in `src/sanity/image.ts`,
 which applies the hotspot set in the Studio, so crops stay sensible at any
-aspect ratio.
+aspect ratio. The first picture on the homepage goes through `/_next/image`
+instead: from this site's own address a phone gets it a second sooner, and if
+that fails the CDN takes over.
 
 ### Typed queries
 

@@ -194,7 +194,7 @@
 
   .bar {
     animation: grow 1s var(--glide) both;
-    animation-delay: calc(var(--n) * 70ms + 250ms);
+    animation-delay: calc(var(--n) * 70ms);
   }
 }
 

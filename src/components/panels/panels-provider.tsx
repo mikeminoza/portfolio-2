@@ -23,25 +23,31 @@ const PanelsContext = createContext<PanelsValue | null>(null);
  * Opening the editor closes the assistant so focus stays in one place.
  *
  * Asking from outside is an event, not state: the assistant registers its
- * ask function here and `openChat(question)` calls it in the same click. A
- * queued "pending question" consumed by an effect would be the alternative,
- * and it is exactly the set-state-in-an-effect pattern React warns against.
+ * ask function here and `openChat(question)` calls it in the same click. Its
+ * code loads on first open, so a question asked before then waits for it.
  */
 export function PanelsProvider({ children }: { children: React.ReactNode }) {
   const [openPanel, setOpenPanel] = useState<Panel | null>(null);
   const askRef = useRef<AskFn | null>(null);
+  const waitingRef = useRef<string | null>(null);
   /** What opened the assistant, so closing it gives focus back. */
   const openerRef = useRef<Element | null>(null);
 
   const registerAsk = useCallback((ask: AskFn | null) => {
     askRef.current = ask;
+    const question = waitingRef.current;
+    if (!ask || !question) return;
+    waitingRef.current = null;
+    ask(question);
   }, []);
 
   const openChat = useCallback((question?: string) => {
     openerRef.current = document.activeElement;
     setOpenPanel("chat");
     const text = question?.trim();
-    if (text) askRef.current?.(text);
+    if (!text) return;
+    if (askRef.current) askRef.current(text);
+    else waitingRef.current = text;
   }, []);
 
   const openChallenge = useCallback(() => setOpenPanel("challenge"), []);

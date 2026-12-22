@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { loadChallenge, loadChat } from "@/components/panels/load-panels";
 import { usePanels } from "@/components/panels/panels-provider";
 import { Icon } from "@/components/ui/icons";
 import type { Homepage } from "@/lib/content";
@@ -42,6 +43,7 @@ export function TryIt({
             {words.askText}
           </p>
           <form
+            onFocus={loadChat}
             onSubmit={(event) => {
               event.preventDefault();
               const question = draft.trim();
@@ -73,6 +75,8 @@ export function TryIt({
                 <button
                   type="button"
                   onClick={() => openChat(question)}
+                  onPointerEnter={loadChat}
+                  onFocus={loadChat}
                   className="min-h-10 rounded-full border border-border px-4 text-[0.9375rem] transition-colors hover:border-foreground"
                 >
                   {question}
@@ -92,6 +96,8 @@ export function TryIt({
           <button
             type="button"
             onClick={openChallenge}
+            onPointerEnter={loadChallenge}
+            onFocus={loadChallenge}
             aria-haspopup="dialog"
             className="mt-6 inline-flex h-12 items-center gap-3 rounded-full border-[1.5px] border-foreground px-6 font-medium transition-[scale] hover:scale-[1.03] active:scale-[0.98]"
           >

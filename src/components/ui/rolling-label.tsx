@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useIsPresent, type Variants } from "motion/react";
+import { AnimatePresence, useIsPresent, type Variants } from "motion/react";
+import * as m from "motion/react-m";
 import { ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import styles from "./rolling-label.module.css";
@@ -43,7 +44,7 @@ export function RollingLabel({
       data-shrinking={box?.shrinking || undefined}
     >
       <AnimatePresence initial={false} custom={direction}>
-        <motion.span
+        <m.span
           key={id}
           custom={direction}
           variants={roll}
@@ -56,7 +57,7 @@ export function RollingLabel({
           <Measured onWidth={resize} className={className}>
             {children}
           </Measured>
-        </motion.span>
+        </m.span>
       </AnimatePresence>
     </span>
   );

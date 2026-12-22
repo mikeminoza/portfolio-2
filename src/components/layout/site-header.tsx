@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { Monogram } from "@/components/layout/monogram";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { useStage } from "@/components/stage/stage-provider";
@@ -28,6 +29,13 @@ function roomFor(links: NavLink[]) {
   return rem <= 74 ? "wide" : "menu";
 }
 
+const hasMoved = () => window.scrollY > 24;
+
+function onScroll(notify: () => void) {
+  window.addEventListener("scroll", notify, { passive: true });
+  return () => window.removeEventListener("scroll", notify);
+}
+
 /**
  * Spans the page at the top, then draws in to a floating bar once the page
  * moves, so it stays readable over any project colour. Among the projects,
@@ -49,13 +57,11 @@ export function SiteHeader({
   const wordmark = names.length > 2 ? `${names[0]} ${names.at(-1)}` : name;
 
   const { section, project, projects, direction } = useStage();
-  const { scrollY } = useScroll();
-  const [floating, setFloating] = useState(false);
+  const floating = useSyncExternalStore(onScroll, hasMoved, () => false);
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
 
-  useMotionValueEvent(scrollY, "change", (y) => setFloating(y > 24));
   useEscapeKey(open, () => {
     setOpen(false);
     menuButton.current?.focus();
@@ -76,7 +82,7 @@ export function SiteHeader({
         data-links={roomFor(links)}
         className={styles.bar}
       >
-        <PageLink href={homeHref} aria-label={`${name}, homepage`} className={styles.brand}>
+        <PageLink href={homeHref} aria-label={`${wordmark}, homepage`} className={styles.brand}>
           <Monogram className="h-5 shrink-0" />
           <span aria-hidden className="min-w-0">
             <RollingLabel
@@ -109,7 +115,7 @@ export function SiteHeader({
                 className={styles.link}
               >
                 {marked === id && (
-                  <motion.span
+                  <m.span
                     layoutId="nav-marker"
                     className={styles.marker}
                     transition={{ type: "spring", stiffness: 420, damping: 36 }}
@@ -141,7 +147,7 @@ export function SiteHeader({
 
         <AnimatePresence>
           {open && (
-            <motion.ul
+            <m.ul
               id="menu"
               data-lenis-prevent
               initial={{ opacity: 0, y: -12, clipPath: "inset(0 0 100% 0 round 1.5rem)" }}
@@ -162,7 +168,7 @@ export function SiteHeader({
                   </PageLink>
                 </li>
               ))}
-            </motion.ul>
+            </m.ul>
           )}
         </AnimatePresence>
       </nav>

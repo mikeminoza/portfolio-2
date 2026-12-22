@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { ToolLogo } from "@/components/ui/tool-logo";
 import { ease } from "@/lib/motion";
 import { toneStyle } from "@/lib/tones";
@@ -48,7 +49,7 @@ export function Tools({ heading, groups }: { heading: string; groups: ToolGroup[
               onClick={() => setFilter(value)}
             >
               {filter === value && (
-                <motion.span
+                <m.span
                   layoutId="tool-filter"
                   className={styles.chosen}
                   transition={{ type: "spring", stiffness: 420, damping: 36 }}
@@ -69,7 +70,7 @@ export function Tools({ heading, groups }: { heading: string; groups: ToolGroup[
                 <ul className={styles.grid}>
                   <AnimatePresence mode="popLayout" initial={false}>
                     {tools.map((tool) => (
-                      <motion.li
+                      <m.li
                         key={tool.name}
                         layout
                         initial={{ opacity: 0, scale: 0.9 }}
@@ -83,7 +84,7 @@ export function Tools({ heading, groups }: { heading: string; groups: ToolGroup[
                           <ToolLogo logo={tool.logo} className={styles.logo} />
                         </span>
                         <span className={styles.name}>{tool.name}</span>
-                      </motion.li>
+                      </m.li>
                     ))}
                   </AnimatePresence>
                 </ul>

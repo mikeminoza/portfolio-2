@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image, { type ImageLoader } from "next/image";
-import { urlFor } from "@/sanity/client";
+import { urlFor } from "@/sanity/image";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/content";
 
@@ -18,7 +18,7 @@ export function hasProjectImage(project: Project) {
  * CDN. Otherwise the checked-in screenshot in `/public/projects` is used, so
  * the site still shows artwork before the CMS is connected.
  *
- * Failed remote requests can still use the bundled photo or a title.
+ * A picture that fails to load gives way to the next source, then the title.
  */
 export function ProjectImage({
   project,
@@ -39,20 +39,26 @@ export function ProjectImage({
   priority?: "high" | "low";
   className?: string;
 }) {
-  const [failed, setFailed] = useState<"remote" | "local" | null>(null);
-  const cover = failed ? null : project.cover;
-  const source = cover
-    ? { src: urlFor(cover).url(), alt: cover.alt ?? `${project.title} screenshot` }
-    : project.staticCover;
+  /** How many of the sources below have failed. */
+  const [failures, setFailures] = useState(0);
 
-  // Let the CDN crop each responsive size once. Local screenshots still
-  // use Next's built-in optimizer.
-  const loader: ImageLoader | undefined = cover
-    ? ({ width: size }) =>
-        urlFor(cover).width(size).height(Math.round((size * height) / width)).url()
-    : undefined;
+  const { cover } = project;
+  const sources: { src: string; alt: string; loader?: ImageLoader }[] = [];
+  if (cover) {
+    const alt = cover.alt ?? `${project.title} screenshot`;
+    const crop = (size: number) =>
+      urlFor(cover).width(size).height(Math.round((size * height) / width));
 
-  if (!source || failed === "local") {
+    // The first thing on screen comes through this site's own address, which
+    // saves a phone from setting up a second connection before it can start.
+    if (priority === "high") sources.push({ src: crop(1920).quality(90).url(), alt });
+    // The rest come straight from the CDN, cropped to each size there.
+    sources.push({ src: urlFor(cover).url(), alt, loader: ({ width: size }) => crop(size).url() });
+  }
+  if (project.staticCover) sources.push(project.staticCover);
+  const source = sources[failures];
+
+  if (!source) {
     return (
       <span className="grid aspect-[1.6] place-items-center bg-surface p-4 text-foreground text-center text-2xl font-semibold">
         {project.title}
@@ -62,7 +68,7 @@ export function ProjectImage({
 
   return (
     <Image
-      loader={loader}
+      loader={source.loader}
       src={source.src}
       alt={source.alt}
       width={width}
@@ -72,7 +78,7 @@ export function ProjectImage({
       fetchPriority={priority}
       placeholder={cover?.lqip ? "blur" : "empty"}
       blurDataURL={cover?.lqip}
-      onError={() => setFailed(cover ? "remote" : "local")}
+      onError={() => setFailures(failures + 1)}
       className={cn("h-auto w-full object-cover", className)}
     />
   );

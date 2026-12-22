@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import dynamic from "next/dynamic";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { TestResults } from "@/components/challenge/test-results";
 import { ActionButton } from "@/components/ui/action";
 import { Tag } from "@/components/ui/tag";
 import { useEscapeKey } from "@/hooks/use-escape-key";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
+import { useOnDemand } from "@/hooks/use-on-demand";
 import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { fetchProblem } from "@/lib/challenge/client";
 import {
@@ -23,17 +24,8 @@ import { ease } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Z } from "@/lib/z-layers";
 
-/*
- * CodeMirror is a few hundred KB and useless on the server, so it is pulled in
- * only when the modal first opens rather than on page load.
- */
-const CodeEditor = dynamic(
-  () => import("@/components/challenge/code-editor").then((m) => m.CodeEditor),
-  {
-    ssr: false,
-    loading: () => <p className="label p-4 text-muted/70">Loading editor…</p>,
-  },
-);
+/** CodeMirror is a few hundred KB, so it waits until the modal first opens. */
+const loadEditor = () => import("@/components/challenge/code-editor");
 
 const DIFFICULTY_TONE: Record<Difficulty, "muted" | "accent"> = {
   easy: "accent",
@@ -69,6 +61,7 @@ export function ChallengeModal({
   const [editorKey, setEditorKey] = useState(0);
   const pythonUsed = useRef(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const editor = useOnDemand(open, loadEditor, onClose);
 
   useScrollLock(open);
   useEscapeKey(open, onClose);
@@ -147,7 +140,7 @@ export function ChallengeModal({
             Z.dialog,
           )}
         >
-          <motion.div
+          <m.div
             aria-hidden
             onClick={onClose}
             initial={{ opacity: 0 }}
@@ -157,7 +150,7 @@ export function ChallengeModal({
             className="absolute inset-0 bg-background/80 backdrop-blur-sm"
           />
 
-          <motion.div
+          <m.div
             ref={panelRef}
             role="dialog"
             aria-modal="true"
@@ -249,12 +242,16 @@ export function ChallengeModal({
 
               <div className="grid grid-cols-1 lg:grid-cols-2">
                 <div className="border-b border-border lg:border-b-0 lg:border-r">
-                  <CodeEditor
-                    value={code}
-                    language={language}
-                    onChange={setCode}
-                    resetKey={`${problem.slug}-${language}-${editorKey}`}
-                  />
+                  {editor ? (
+                    <editor.CodeEditor
+                      value={code}
+                      language={language}
+                      onChange={setCode}
+                      resetKey={`${problem.slug}-${language}-${editorKey}`}
+                    />
+                  ) : (
+                    <p className="label p-4 text-muted">Loading editor…</p>
+                  )}
                 </div>
 
                 <div className="p-4 md:p-5">
@@ -272,7 +269,7 @@ export function ChallengeModal({
                 {running ? "Running" : "Run tests"}
               </ActionButton>
             </div>
-          </motion.div>
+          </m.div>
         </div>
       )}
     </AnimatePresence>

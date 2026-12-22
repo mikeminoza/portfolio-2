@@ -2,7 +2,21 @@
 
 import { ThemeProvider } from "next-themes";
 import { ReactLenis } from "lenis/react";
-import { MotionConfig, useReducedMotion } from "motion/react";
+import { LazyMotion, MotionConfig, useReducedMotion } from "motion/react";
+
+/** Once the page has loaded, or sooner if the visitor starts using it. */
+const settled = () =>
+  new Promise<void>((resolve) => {
+    if (document.readyState === "complete") return resolve();
+    for (const event of ["load", "pointerdown", "keydown"]) {
+      window.addEventListener(event, () => resolve(), { once: true });
+    }
+  });
+
+const loadFeatures = () =>
+  settled()
+    .then(() => import("@/lib/motion-features"))
+    .then((module) => module.default);
 
 function SmoothScroll({ children }: { children: React.ReactNode }) {
   const reduced = useReducedMotion();
@@ -39,9 +53,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
         the same markup on the server and on the client's first render — and
         still never move anything for visitors who asked it not to.
       */}
-      <MotionConfig reducedMotion="user">
-        <SmoothScroll>{children}</SmoothScroll>
-      </MotionConfig>
+      {/* Not `strict`: Studio is inside this too, and brings its own Motion. */}
+      <LazyMotion features={loadFeatures}>
+        <MotionConfig reducedMotion="user">
+          <SmoothScroll>{children}</SmoothScroll>
+        </MotionConfig>
+      </LazyMotion>
     </ThemeProvider>
   );
 }
