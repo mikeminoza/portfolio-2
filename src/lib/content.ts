@@ -10,6 +10,7 @@ import {
   homepageQuery,
   profileQuery,
   projectsQuery,
+  servicesQuery,
   skillsQuery,
 } from "@/sanity/queries";
 
@@ -49,6 +50,35 @@ export type Homepage = {
   greeting: string;
   questions: string[];
   contactHeading: string;
+  /** What a wrong address shows. */
+  notFoundHeading: string;
+  notFoundText: string;
+  notFoundButton: string;
+};
+
+export type Service = {
+  title: string;
+  text: string;
+  price?: string;
+  /** What it can cover, a few words each. */
+  includes: string[];
+  /** Slugs of projects that show he can do it. */
+  projects: string[];
+};
+
+/** The page at /services. */
+export type ServicesPage = {
+  /** Off hides the page and every link to it. */
+  visible: boolean;
+  /** In the menu. */
+  label: string;
+  heading: string;
+  intro: string;
+  /** Starts an email. */
+  button: string;
+  items: Service[];
+  stepsHeading: string;
+  steps: { title: string; text?: string }[];
 };
 
 export type Profile = {
@@ -148,6 +178,22 @@ type HomepageResult =
     })
   | null;
 
+type ServicesResult =
+  | ({ [Key in "label" | "heading" | "intro" | "button" | "stepsHeading"]?: string | null } & {
+      visible?: boolean | null;
+      items?:
+        | ({
+            title?: string;
+            text?: string;
+            price?: string | null;
+            includes?: (string | null)[] | null;
+            projects?: (string | null)[] | null;
+          } | null)[]
+        | null;
+      steps?: ({ title?: string; text?: string | null } | null)[] | null;
+    })
+  | null;
+
 type SectionResult = {
   key?: string | null;
   heading?: string | null;
@@ -218,6 +264,10 @@ const strings = (value: (string | null)[] | null | undefined): string[] =>
 const written = (value: string | null | undefined, fallback: string): string =>
   value?.trim() || fallback;
 
+/** A page's large opening words. The page adds the full stop, as a coloured square. */
+const sentence = (value: string | null | undefined, fallback: string): string =>
+  written(value?.trim().replace(/\.$/, ""), fallback);
+
 const isSectionKey = (key: string | null | undefined): key is SectionKey =>
   SECTION_KEYS.includes(key as SectionKey);
 
@@ -267,8 +317,7 @@ async function fetchHomepage(): Promise<Homepage> {
   const questions = strings(homepage.questions);
 
   return {
-    // The page adds the full stop itself, as a coloured square.
-    headline: written(homepage.headline?.trim().replace(/\.$/, ""), defaults.headline),
+    headline: sentence(homepage.headline, defaults.headline),
     contactButton: written(homepage.contactButton, defaults.contactButton),
     sections: sections.length ? sections : defaults.sections,
     moreHeading: written(homepage.moreHeading, defaults.moreHeading),
@@ -281,7 +330,63 @@ async function fetchHomepage(): Promise<Homepage> {
     greeting: written(homepage.greeting, defaults.greeting),
     questions: questions.length ? questions : defaults.questions,
     contactHeading: written(homepage.contactHeading, defaults.contactHeading),
+    notFoundHeading: sentence(homepage.notFoundHeading, defaults.notFoundHeading),
+    notFoundText: written(homepage.notFoundText, defaults.notFoundText),
+    notFoundButton: written(homepage.notFoundButton, defaults.notFoundButton),
   };
+}
+
+async function fetchServices(): Promise<ServicesPage> {
+  const defaults = DEFAULTS.services;
+  if (!isSanityConfigured) return defaults;
+
+  const page = await getClient().fetch<ServicesResult>(servicesQuery, {}, fetchOptions);
+  if (!page) return defaults;
+
+  const items = (page.items ?? []).flatMap((item): Service[] =>
+    item?.title && item.text
+      ? [
+          {
+            title: item.title,
+            text: item.text,
+            price: item.price?.trim() || undefined,
+            includes: strings(item.includes),
+            projects: strings(item.projects),
+          },
+        ]
+      : [],
+  );
+  const steps = (page.steps ?? []).flatMap((step) =>
+    step?.title ? [{ title: step.title, text: step.text?.trim() || undefined }] : [],
+  );
+
+  return {
+    visible: page.visible ?? defaults.visible,
+    label: written(page.label, defaults.label),
+    heading: sentence(page.heading, defaults.heading),
+    intro: written(page.intro, defaults.intro),
+    button: written(page.button, defaults.button),
+    items: items.length ? items : defaults.items,
+    stepsHeading: written(page.stepsHeading, defaults.stepsHeading),
+    steps: steps.length ? steps : defaults.steps,
+  };
+}
+
+/** What Studio says in its own words, for the assistant: sections, then services. */
+export function writtenSections(homepage: Homepage, services: ServicesPage): TextSection[] {
+  const sections = homepage.sections.filter((section) => section.key === "text");
+  if (!services.visible) return sections;
+
+  return [
+    ...sections,
+    {
+      key: "text",
+      id: "services",
+      heading: services.label,
+      paragraphs: [services.intro],
+      rows: services.items.map(({ title, price, text }) => ({ title, aside: price, text })),
+    },
+  ];
 }
 
 /** An unknown name would make the clock throw, so it hides instead. */
@@ -459,6 +564,7 @@ async function fetchEducation(): Promise<Education[]> {
  * Next.js metadata docs prescribe for exactly this split.
  */
 export const getHomepage = cache(fetchHomepage);
+export const getServices = cache(fetchServices);
 export const getProfile = cache(fetchProfile);
 export const getExperience = cache(fetchExperience);
 export const getProjects = cache(fetchProjects);

@@ -1,0 +1,32 @@
+.service {
+  position: relative;
+  display: grid;
+  gap: 1.5rem clamp(2rem, 6vw, 7rem);
+  padding-block: clamp(2.75rem, 5vw, 4.5rem);
+  border-top: 1px solid var(--border);
+
+  @media (width >= 64rem) {
+    grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.4fr);
+  }
+}
+
+/* Grows into the row's own padding, so nothing below it moves. */
+.stripe {
+  position: absolute;
+  inset: -1px 0 auto;
+  display: flex;
+  height: 1rem;
+  transform-origin: top;
+  scale: 1 0.3;
+  transition: scale 0.5s var(--glide);
+
+  & > span {
+    flex: 1;
+  }
+}
+
+@media (hover: hover) {
+  .service:hover .stripe {
+    scale: 1;
+  }
+}

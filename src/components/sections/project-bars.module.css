@@ -12,36 +12,6 @@
   padding: 0 var(--edge) clamp(1.5rem, 4svh, 2.5rem);
 }
 
-.headline {
-  font-size: clamp(2.875rem, min(8.4vw, 13.5svh), 12rem);
-  font-weight: 500;
-  line-height: 0.98;
-  letter-spacing: -0.05em;
-  text-wrap: balance;
-}
-
-/* Each word rises out of its own line; the padding keeps descenders whole. */
-.word {
-  display: inline-block;
-  overflow: clip;
-  white-space: pre;
-  margin: -0.06em -0.05em -0.16em;
-  padding: 0.06em 0.05em 0.16em;
-
-  & > span {
-    display: inline-block;
-  }
-}
-
-.stop {
-  width: 0.17em;
-  height: 0.17em;
-  margin-left: 0.05em;
-  border-radius: 0.03em;
-  box-shadow: inset 0 0 0 max(1px, 0.012em) color-mix(in srgb, var(--foreground) 30%, transparent);
-  transition: background-color 0.35s;
-}
-
 .aside {
   display: flex;
   flex-wrap: wrap;
@@ -218,17 +188,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .word > span {
-    animation: up 0.95s var(--glide) both;
-    animation-delay: calc(var(--n) * 55ms);
-  }
-
   .aside {
     animation: arrive 0.9s 0.5s both;
-  }
-
-  .stop {
-    animation: pop 0.5s 0.95s var(--glide) both;
   }
 
   .bar {
@@ -237,22 +198,10 @@
   }
 }
 
-@keyframes up {
-  from {
-    translate: 0 115%;
-  }
-}
-
 @keyframes arrive {
   from {
     opacity: 0;
     translate: 0 0.75rem;
-  }
-}
-
-@keyframes pop {
-  from {
-    scale: 0;
   }
 }
 

@@ -1,6 +1,7 @@
 import { Monogram } from "@/components/layout/monogram";
 import { ResumeButton } from "@/components/resume/resume-button";
 import { Icon } from "@/components/ui/icons";
+import { PageLink } from "@/components/ui/page-link";
 import type { Profile, Project } from "@/lib/content";
 import { toneStyle } from "@/lib/tones";
 import styles from "./site-footer.module.css";
@@ -10,10 +11,15 @@ export function SiteFooter({
   profile,
   heading,
   projects,
+  top,
+  services,
 }: {
   profile: Profile;
   heading: string;
   projects: Project[];
+  /** The id of the page's opening section. */
+  top: string;
+  services?: { label: string; href: string };
 }) {
   const socials = profile.socials.filter(({ href }) => !href.startsWith("mailto:"));
 
@@ -31,6 +37,11 @@ export function SiteFooter({
           <Icon name="upRight" className="size-[0.8em]" />
         </a>
         <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-2 pb-12 md:mt-14 md:pb-16">
+          {services && (
+            <PageLink href={services.href} className="text-link py-2">
+              {services.label}
+            </PageLink>
+          )}
           {profile.resume && (
             <ResumeButton url={profile.resume} name={profile.name} className="text-link py-2">
               Résumé
@@ -41,7 +52,7 @@ export function SiteFooter({
               {label}
             </a>
           ))}
-          <a href="#home" className="text-link py-2">
+          <a href={`#${top}`} className="text-link py-2">
             Back to top
           </a>
           <p className="flex items-center gap-3 text-muted md:ml-auto">

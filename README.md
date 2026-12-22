@@ -17,12 +17,15 @@ src/
   app/
     layout.tsx        root layout, fonts, metadata
     page.tsx          composes the sections, reads from lib/content
+    services/         the services page
+    not-found.tsx     what a wrong address shows, with status 404
     globals.css       theme tokens (light + .dark), utilities, keyframes, Lenis styles
   components/
-    ui/          primitives: Tag, ActionLink/ActionButton, Icon, ToolLogo, RollingLabel
-    layout/      SiteHeader, SiteFooter, Monogram, ThemeToggle, Providers
+    ui/          primitives: Tag, ActionLink/ActionButton, Icon, ToolLogo, RollingLabel, Headline, PageLink
+    layout/      SiteFrame (what every page shares), SiteHeader, SiteFooter, Monogram, ThemeToggle, Providers
     stage/       StageProvider (which section and project is on screen)
     sections/    Hero, ProjectBars, About, Tools, Experience, TryIt, TextSection, LocalTime
+    services/    ServiceList, Steps
     projects/    ProjectsSection, MoreProjects, ProjectImage, ProjectBadge
     panels/      PanelsProvider (which overlay is open)
     dock/        FloatingDock (the assistant's launcher and both overlays)
@@ -96,15 +99,21 @@ published. What stays in code is the interface itself: small labels such as
 
 | In Studio | Controls |
 | --- | --- |
-| **Homepage** | Headline, contact button, the sections and their order (the menu follows), sections of your own, the words in Try it, the assistant's greeting and starter questions, the closing words |
+| **Homepage** | Headline, contact button, the sections and their order (the menu follows), sections of your own, the words in Try it, the assistant's greeting and starter questions, the closing words, the words on the page not found |
 | **Profile** | Name, role, introduction, About me, availability, location, time zone, email, résumé PDF, links, the description in search results |
+| **Services page** | Whether it shows, its name in the menu, headline, introduction, button, the services (description, price, what each can include, related work) and the steps under How it works |
 | **Projects** | Order, which are featured, colour, Professional or Personal badge, description, tools, links, cover, and what it covers when there is no cover |
 | **Experience**, **Education** | As many as needed: dates, descriptions, order, and the projects each job links to |
 | **Skills** | The tools in each group, which ones were used at work, and a logo and colour for any tool that has none |
 
 **Section of your own** is a heading with paragraphs, rows, or both, for
-certificates, services or testimonials. It gets a place in the menu and the
+certificates or testimonials. It gets a place in the menu and the
 assistant can answer from it.
+
+**Services page** lives at `/services`, last in the menu. Turning off **Show
+this page** makes the address a 404 and removes it from the menu,
+the sitemap and the assistant. Each service is marked with the
+colours of the projects picked as its related work.
 
 The résumé PDF in Profile puts a **View résumé** button at the top of the page
 and a link at the end; both open it in a pop-up, drawn with PDF.js. Remove the
@@ -360,7 +369,7 @@ pnpm seed -- --force
 
 ### Singletons
 
-`homepage`, `profile` and `education` are read with `[0]`, so exactly one of each must
+`homepage`, `profile` and `services` are read with `[0]`, so exactly one of each must
 exist. `sanity.config.ts` enforces that in two places, and both are needed:
 
 - `schema.templates` removes them from the global "create new" menu.

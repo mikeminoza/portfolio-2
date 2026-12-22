@@ -16,8 +16,9 @@ function SmoothScroll({ children }: { children: React.ReactNode }) {
         Left to the browser, a link clicked while Lenis was still easing out
         of a wheel scroll jumped, then got pulled straight back to where the
         easing was headed. Lenis honours `scroll-margin-top` on the target.
+        `stopInertiaOnNavigate`: the same, for links to another page.
       */
-      options={{ autoRaf: true, duration: 0.9, smoothWheel: true, anchors: true }}
+      options={{ autoRaf: true, duration: 0.9, smoothWheel: true, anchors: true, stopInertiaOnNavigate: true }}
     >
       {children}
     </ReactLenis>

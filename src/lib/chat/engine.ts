@@ -405,7 +405,18 @@ export function answer(query: string, ctx: ChatContext): ChatAnswer {
     }
   }
 
-  // 4. Otherwise, the best-scoring intent.
+  // 4. What he offers, while the services page is on.
+  const services = ctx.sections.find(({ id }) => id === "services");
+  if (services && /\b(services?|offers?|prices?|pricing|costs?|charges?|rates?|how much (is|for|would|will))\b/.test(q)) {
+    return {
+      text: `He can help with:\n\n${services.rows
+        .map(({ title, aside, text }) => `${[title, aside].filter(Boolean).join(", ")}: ${text}`)
+        .join("\n\n")}\n\nTo start, email ${ctx.profile.email}`,
+      suggestions: ["Show me his projects", "How do I get in touch?"],
+    };
+  }
+
+  // 5. Otherwise, the best-scoring intent.
   const ranked = INTENTS.map((intent) => ({
     intent,
     score: scoreIntent(intent, q),
@@ -415,7 +426,7 @@ export function answer(query: string, ctx: ChatContext): ChatAnswer {
 
   if (ranked[0]) return ranked[0].intent.build(ctx);
 
-  // 5. No intent matched — search the content before giving up. "Has he led a
+  // 6. No intent matched — search the content before giving up. "Has he led a
   //    team?" has no intent, but the Applus highlight literally says he did.
   const found = search(q, ctx);
   if (found) return found;

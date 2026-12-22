@@ -1,14 +1,15 @@
 import type { MetadataRoute } from "next";
+import { getServices } from "@/lib/content";
 import { absoluteUrl } from "@/lib/site";
 
 /**
- * One page, one entry.
- *
- * The sections and project detail views are anchors and modals on the home
- * route, not addressable URLs — listing fragments here would be invalid, and
- * the Studio is deliberately excluded.
+ * The pages with an address of their own. Sections and projects are anchors on
+ * the homepage, which a sitemap can't list, and the Studio is left out on
+ * purpose.
  */
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { visible } = await getServices();
+
   return [
     {
       url: absoluteUrl("/"),
@@ -16,5 +17,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 1,
     },
+    ...(visible
+      ? [
+          {
+            url: absoluteUrl("/services"),
+            lastModified: new Date(),
+            changeFrequency: "monthly" as const,
+            priority: 0.8,
+          },
+        ]
+      : []),
   ];
 }

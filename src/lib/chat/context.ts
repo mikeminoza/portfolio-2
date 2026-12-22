@@ -6,7 +6,9 @@ import {
   getHomepage,
   getProfile,
   getProjects,
+  getServices,
   getSkills,
+  writtenSections,
 } from "@/lib/content";
 import type { ChatContext } from "@/lib/chat/engine";
 
@@ -18,8 +20,9 @@ import type { ChatContext } from "@/lib/chat/engine";
  * things about him that aren't true.
  */
 export async function buildContext(): Promise<ChatContext> {
-  const [homepage, profile, roles, projects, skills, education] = await Promise.all([
+  const [homepage, services, profile, roles, projects, skills, education] = await Promise.all([
     getHomepage(),
+    getServices(),
     getProfile(),
     getExperience(),
     getProjects(),
@@ -33,7 +36,7 @@ export async function buildContext(): Promise<ChatContext> {
     projects,
     skills,
     education,
-    sections: homepage.sections.filter((section) => section.key === "text"),
+    sections: writtenSections(homepage, services),
     questions: homepage.questions,
   };
 }

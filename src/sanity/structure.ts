@@ -25,6 +25,7 @@ export const structure: StructureResolver = (S) =>
     .items([
       single(S, "homepage", "Homepage"),
       single(S, "profile", "Profile"),
+      single(S, "services", "Services page"),
       S.divider(),
       ordered(S, "project", "Projects"),
       ordered(S, "role", "Experience"),

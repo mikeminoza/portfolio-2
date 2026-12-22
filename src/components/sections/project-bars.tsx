@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { ProjectBadge } from "@/components/projects/project-badge";
 import { ProjectImage, hasProjectImage } from "@/components/projects/project-image";
+import { Headline } from "@/components/ui/headline";
 import { Icon } from "@/components/ui/icons";
+import { PageLink } from "@/components/ui/page-link";
 import type { Project } from "@/lib/content";
 import { toneStyle } from "@/lib/tones";
 import styles from "./project-bars.module.css";
@@ -16,39 +18,21 @@ import styles from "./project-bars.module.css";
 export function ProjectBars({
   headline,
   projects,
+  base = "",
   children,
 }: {
   headline: string;
   projects: Project[];
+  /** The page the projects are on, when it isn’t this one. */
+  base?: string;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(0);
-  const words = headline.split(" ");
-  const last = words.pop();
 
   return (
     <div className={styles.opening}>
       <div className={styles.say}>
-        <h1 className={styles.headline}>
-          {words.map((word, index) => (
-            <span key={index} className={styles.word} style={{ "--n": index } as React.CSSProperties}>
-              <span>{word}</span>{" "}
-            </span>
-          ))}
-          <span className={styles.word} style={{ "--n": words.length } as React.CSSProperties}>
-            <span>
-              {last}
-              <span className="sr-only">.</span>
-              {projects[open] && (
-                <span
-                  aria-hidden
-                  className={`swatch ${styles.stop}`}
-                  style={toneStyle(projects[open].color)}
-                />
-              )}
-            </span>
-          </span>
-        </h1>
+        <Headline text={headline} color={projects[open]?.color} />
         <div className={styles.aside}>{children}</div>
       </div>
 
@@ -64,8 +48,8 @@ export function ProjectBars({
             className={styles.bar}
             style={{ "--n": index } as React.CSSProperties}
           >
-            <a
-              href={`#${project.slug}`}
+            <PageLink
+              href={`${base}#${project.slug}`}
               className={`tone ${styles.link}`}
               style={toneStyle(project.color)}
               onPointerEnter={(event) => {
@@ -101,7 +85,7 @@ export function ProjectBars({
                   </span>
                 )}
               </span>
-            </a>
+            </PageLink>
           </li>
         ))}
       </ul>

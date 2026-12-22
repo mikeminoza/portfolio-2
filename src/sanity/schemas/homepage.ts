@@ -25,6 +25,7 @@ export const homepage = defineType({
     { name: "ask", title: "Try it" },
     { name: "assistant", title: "Assistant" },
     { name: "contact", title: "End of page" },
+    { name: "notFound", title: "Page not found" },
   ],
   fields: [
     defineField({
@@ -50,7 +51,7 @@ export const homepage = defineType({
       type: "array",
       group: "sections",
       description:
-        "Drag to reorder. Remove one to hide it. Add a “Section of your own” for anything else, such as certificates, services or testimonials. The menu follows this list.",
+        "Drag to reorder. Remove one to hide it. Add a “Section of your own” for anything else, such as certificates or testimonials. The menu follows this list.",
       of: [
         defineArrayMember({
           name: "section",
@@ -227,6 +228,33 @@ export const homepage = defineType({
       placeholder: text.contactHeading,
       description: "The large words above your email.",
       validation: (rule) => rule.max(24),
+    }),
+    defineField({
+      name: "notFoundHeading",
+      title: "Page not found: heading",
+      type: "string",
+      group: "notFound",
+      placeholder: text.notFoundHeading,
+      description: "Shown at an address that doesn’t exist, above your featured projects.",
+      validation: (rule) => rule.max(48),
+    }),
+    defineField({
+      name: "notFoundText",
+      title: "Page not found: text",
+      type: "text",
+      rows: 2,
+      group: "notFound",
+      placeholder: text.notFoundText,
+      validation: (rule) => rule.max(200),
+    }),
+    defineField({
+      name: "notFoundButton",
+      title: "Page not found: button",
+      type: "string",
+      group: "notFound",
+      placeholder: text.notFoundButton,
+      description: "Goes to the homepage.",
+      validation: (rule) => rule.max(28),
     }),
   ],
   preview: { prepare: () => ({ title: "Homepage" }) },

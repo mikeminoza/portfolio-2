@@ -4,6 +4,7 @@ import type {
   Profile,
   ProjectContent,
   Role,
+  ServicesPage,
   SkillGroup,
 } from "@/lib/content";
 
@@ -40,6 +41,64 @@ const homepage: Homepage = {
     "Does he know Laravel?",
   ],
   contactHeading: "Say hello.",
+  notFoundHeading: "This page isn’t here",
+  notFoundText:
+    "The link may be old, or the address may have a typo. My work is still here, so pick a project or start from the homepage.",
+  notFoundButton: "Go to the homepage",
+};
+
+const services: ServicesPage = {
+  visible: true,
+  label: "Services",
+  heading: "What I can build for you",
+  intro:
+    "Online stores, web apps, phone apps and websites. I can build the whole thing, or join a project you already have.",
+  button: "Email me about a project",
+  items: [
+    {
+      title: "Online stores",
+      text: "New features for a store you already run, from product options to a design editor, and a backend that keeps up as it grows.",
+      includes: ["New features", "Laravel APIs", "Bug fixes", "Speed improvements"],
+      projects: ["musticker", "stickerjapan"],
+    },
+    {
+      title: "Web apps",
+      text: "A complete app around the way you work: the database, the API and the screens people use every day.",
+      includes: ["Accounts and roles", "Dashboards and charts", "Bookings and forms", "AI features"],
+      projects: ["trackle", "sparkquiz", "mednexus"],
+    },
+    {
+      title: "Phone apps",
+      text: "One app for Android and iPhone that keeps working offline and catches up when the connection returns.",
+      includes: ["Android and iPhone", "Offline use", "Sign-in and sync"],
+      projects: ["lotling"],
+    },
+    {
+      title: "Websites",
+      text: "A site with a look of its own, quick to load on any screen, with words and pictures you can change yourself.",
+      includes: ["Custom design", "Animation", "Easy editing", "Search basics"],
+      projects: ["sumi", "ember-and-oak"],
+    },
+  ],
+  stepsHeading: "How it works",
+  steps: [
+    {
+      title: "Tell me what you need",
+      text: "Send an email with the problem, your deadline and any examples you like.",
+    },
+    {
+      title: "Agree on a plan",
+      text: "I reply with questions, then what I would build, the cost and the timeline.",
+    },
+    {
+      title: "Try it early",
+      text: "You get a link while I build, so you can use it and change direction.",
+    },
+    {
+      title: "Put it online",
+      text: "I launch it with you and show you how to run it.",
+    },
+  ],
 };
 
 const profile: Profile = {
@@ -279,4 +338,4 @@ const education: Education[] = [
   },
 ];
 
-export const DEFAULTS = { homepage, profile, experience, projects, skills, education };
+export const DEFAULTS = { homepage, services, profile, experience, projects, skills, education };

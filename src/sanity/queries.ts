@@ -14,7 +14,23 @@ export const homepageQuery = defineQuery(`
     challengeButton,
     greeting,
     questions,
-    contactHeading
+    contactHeading,
+    notFoundHeading,
+    notFoundText,
+    notFoundButton
+  }
+`);
+
+export const servicesQuery = defineQuery(`
+  *[_type == "services"][0]{
+    visible,
+    label,
+    heading,
+    intro,
+    button,
+    items[]{ title, text, price, includes, "projects": projects[]->slug.current },
+    stepsHeading,
+    steps[]{ title, text }
   }
 `);
 

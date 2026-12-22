@@ -81,7 +81,7 @@ async function main() {
   const force = process.argv.includes("--force");
 
   const existing = await client.fetch<number>(
-    `count(*[_type in ["homepage","profile","role","project","skillGroup","education"]])`,
+    `count(*[_type in ["homepage","profile","services","role","project","skillGroup","education"]])`,
   );
 
   if (existing > 0 && !force) {
@@ -106,6 +106,25 @@ async function main() {
       })),
     },
     { _id: "profile", _type: "profile", ...SEED.profile },
+    {
+      _id: "services",
+      _type: "services",
+      ...SEED.services,
+      items: SEED.services.items.map((item, index) => ({
+        _key: `service-${index}`,
+        _type: "service",
+        ...item,
+        // Only the projects this seed also creates; a link to any other would fail.
+        projects: item.projects
+          .filter((slug) => SEED.projects.some((project) => project.slug === slug))
+          .map((slug) => ({ _key: slug, _type: "reference", _ref: `project-${slug}` })),
+      })),
+      steps: SEED.services.steps.map((step, index) => ({
+        _key: `step-${index}`,
+        _type: "step",
+        ...step,
+      })),
+    },
   ];
 
   SEED.education.forEach((education, index) => {

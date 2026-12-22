@@ -3,6 +3,7 @@ import type {
   Profile,
   Project,
   Role,
+  ServicesPage,
   SkillGroup,
 } from "@/lib/content";
 import { absoluteUrl } from "@/lib/site";
@@ -26,8 +27,10 @@ const DESCRIPTION_LIMIT = 160;
  * a complete sentence rather than a truncated restatement of the title.
  * Shared with the JSON-LD so the two can never disagree.
  */
-export function metaDescription(profile: Profile): string {
-  const text = profile.intro[0] ?? "";
+export const metaDescription = (profile: Profile): string =>
+  clampDescription(profile.intro[0] ?? "");
+
+export function clampDescription(text: string): string {
   if (text.length <= DESCRIPTION_LIMIT) return text;
 
   const cut = text.slice(0, DESCRIPTION_LIMIT);
@@ -202,5 +205,21 @@ export function buildStructuredData({
       page,
       ...toProjects(projects),
     ],
+  };
+}
+
+/** JSON-LD for the services page: what is offered, and by whom. */
+export function buildServicesData(page: ServicesPage, profile: Profile) {
+  const provider = { "@type": "Person", "@id": PERSON_ID, name: profile.name, url: absoluteUrl("/") };
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": page.items.map(({ title, text }) => ({
+      "@type": "Service",
+      name: title,
+      description: text,
+      url: absoluteUrl("/services"),
+      provider,
+    })),
   };
 }

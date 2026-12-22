@@ -15,7 +15,7 @@ import { structure } from "@/sanity/structure";
  * create a second Profile from the global "create" menu, and the site would
  * then silently render whichever one the query happened to return first.
  */
-const SINGLETONS = new Set(["homepage", "profile"]);
+const SINGLETONS = new Set(["homepage", "profile", "services"]);
 
 /** Actions that still make sense on a document that can't be duplicated. */
 const SINGLETON_ACTIONS = new Set([

@@ -1,7 +1,8 @@
 "use client";
 
-import { set, type ObjectInputProps } from "sanity";
-import { findBlanks } from "@/sanity/blanks";
+import { set, useClient, type ObjectInputProps } from "sanity";
+import { findBlanks, loadBlanks } from "@/sanity/blanks";
+import { apiVersion } from "@/sanity/env";
 
 /**
  * Sits above a document's fields while some are blank and the site is filling
@@ -10,7 +11,13 @@ import { findBlanks } from "@/sanity/blanks";
  */
 export function BlanksNotice(props: ObjectInputProps) {
   const { schemaType, value, onChange, readOnly, renderDefault } = props;
+  const client = useClient({ apiVersion });
   const blanks = findBlanks(schemaType.name, value);
+
+  const load = async () => {
+    const ready = await loadBlanks(schemaType.name, value, client);
+    onChange(ready.map(([name, text]) => set(text, [name])));
+  };
 
   if (readOnly || !blanks.length) return renderDefault(props);
 
@@ -40,7 +47,7 @@ export function BlanksNotice(props: ObjectInputProps) {
         </p>
         <button
           type="button"
-          onClick={() => onChange(blanks.map(([name, text]) => set(text, [name])))}
+          onClick={load}
           style={{
             padding: "0.5rem 0.875rem",
             border: "1px solid currentColor",

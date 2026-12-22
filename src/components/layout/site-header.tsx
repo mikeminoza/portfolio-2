@@ -6,6 +6,7 @@ import { Monogram } from "@/components/layout/monogram";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { useStage } from "@/components/stage/stage-provider";
 import { Icon } from "@/components/ui/icons";
+import { PageLink } from "@/components/ui/page-link";
 import { RollingLabel } from "@/components/ui/rolling-label";
 import { useEscapeKey } from "@/hooks/use-escape-key";
 import { ease } from "@/lib/motion";
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { Z } from "@/lib/z-layers";
 import styles from "./site-header.module.css";
 
-export type NavLink = { id: string; label: string };
+export type NavLink = { id: string; label: string; href: string };
 
 /**
  * How much room the links need, judged from their text so the server knows it
@@ -34,10 +35,13 @@ function roomFor(links: NavLink[]) {
  */
 export function SiteHeader({
   name,
+  homeHref,
   links,
   contactButton,
 }: {
   name: string;
+  /** The top of the homepage. */
+  homeHref: string;
   links: NavLink[];
   contactButton: string;
 }) {
@@ -72,7 +76,7 @@ export function SiteHeader({
         data-links={roomFor(links)}
         className={styles.bar}
       >
-        <a href="#home" aria-label={`${name}, back to top`} className={styles.brand}>
+        <PageLink href={homeHref} aria-label={`${name}, homepage`} className={styles.brand}>
           <Monogram className="h-5 shrink-0" />
           <span aria-hidden className="min-w-0">
             <RollingLabel
@@ -93,13 +97,13 @@ export function SiteHeader({
               )}
             </RollingLabel>
           </span>
-        </a>
+        </PageLink>
 
         <ul className={styles.links} onPointerLeave={() => setHovered(null)}>
-          {links.map(({ id, label }) => (
+          {links.map(({ id, label, href }) => (
             <li key={id}>
-              <a
-                href={`#${id}`}
+              <PageLink
+                href={href}
                 aria-current={section === id ? "location" : undefined}
                 onPointerEnter={() => setHovered(id)}
                 className={styles.link}
@@ -112,7 +116,7 @@ export function SiteHeader({
                   />
                 )}
                 <span className="relative">{label}</span>
-              </a>
+              </PageLink>
             </li>
           ))}
         </ul>
@@ -146,16 +150,16 @@ export function SiteHeader({
               transition={{ duration: 0.35, ease }}
               className={styles.menu}
             >
-              {[...links, { id: "contact", label: contactButton }].map(({ id, label }) => (
+              {[...links, { id: "contact", label: contactButton, href: "#contact" }].map(({ id, label, href }) => (
                 <li key={id}>
-                  <a
-                    href={`#${id}`}
+                  <PageLink
+                    href={href}
                     aria-current={section === id ? "location" : undefined}
                     onClick={() => setOpen(false)}
                   >
                     {label}
                     <Icon name="arrow" />
-                  </a>
+                  </PageLink>
                 </li>
               ))}
             </motion.ul>
