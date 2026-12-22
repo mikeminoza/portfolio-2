@@ -4,4 +4,4 @@
  * the same generator emits an explicit `twitter:image` for one extra static
  * PNG at build time.
  */
-export { default, size, contentType, alt } from "./opengraph-image";
+export { default, generateImageMetadata } from "./opengraph-image";

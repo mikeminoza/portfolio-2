@@ -1,0 +1,67 @@
+/* A sheet from the bottom on phones, centred from tablets up. */
+.viewer {
+  width: 100%;
+  max-width: 56rem;
+  max-height: 94dvh;
+  margin: auto auto 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 1rem 1rem 0 0;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 1rem;
+  letter-spacing: normal;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: color-mix(in srgb, var(--background) 80%, transparent);
+    backdrop-filter: blur(4px);
+  }
+
+  @media (width >= 40rem) {
+    width: calc(100% - 3rem);
+    margin: auto;
+    border-radius: 1rem;
+  }
+}
+
+/* `display` and `overlay` wait for the exit, so closing is animated too. */
+@media (prefers-reduced-motion: no-preference) {
+  .viewer,
+  .viewer::backdrop {
+    opacity: 0;
+    transition:
+      opacity 0.28s,
+      translate 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      display 0.28s allow-discrete,
+      overlay 0.28s allow-discrete;
+  }
+
+  .viewer {
+    translate: 0 1.5rem;
+  }
+
+  .viewer[open],
+  .viewer[open]::backdrop {
+    opacity: 1;
+    translate: 0;
+  }
+
+  @starting-style {
+    .viewer[open],
+    .viewer[open]::backdrop {
+      opacity: 0;
+    }
+
+    .viewer[open] {
+      translate: 0 1.5rem;
+    }
+  }
+}

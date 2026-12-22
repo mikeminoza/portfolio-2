@@ -1,6 +1,6 @@
 import { defineField, defineType } from "sanity";
+import { nextOrder } from "@/sanity/next-order";
 
-/** Singleton — the Studio structure exposes exactly one of these. */
 export const education = defineType({
   name: "education",
   title: "Education",
@@ -28,6 +28,13 @@ export const education = defineType({
       title: "Honours",
       type: "string",
       description: 'e.g. "Cum Laude". Leave empty to hide.',
+    }),
+    defineField({
+      name: "order",
+      title: "Sort order",
+      type: "number",
+      description: "Lower numbers appear first.",
+      initialValue: nextOrder("education"),
     }),
   ],
   preview: {

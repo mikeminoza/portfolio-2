@@ -1,57 +1,75 @@
-import { Reveal, RevealGroup } from "@/components/motion/reveal";
-import { SectionHeading } from "@/components/layout/section-heading";
-import { riseIn } from "@/lib/motion";
-import type { Role } from "@/lib/content";
+import { RowHeading } from "@/components/ui/row-heading";
+import type { Education, Project, Role } from "@/lib/content";
+import { toneStyle } from "@/lib/tones";
 
-export function Experience({ roles }: { roles: Role[] }) {
+/** The projects picked for a role, or the professional ones its highlights name. */
+function projectsFrom({ projects: picked = [], highlights }: Role, projects: Project[]) {
+  if (picked.length) {
+    return picked.flatMap((slug) => projects.find((project) => project.slug === slug) ?? []);
+  }
+  return projects.filter(
+    ({ kind, title }) => kind === "professional" && highlights.some((line) => line.includes(title)),
+  );
+}
+
+/** Roles, newest first, then degrees. A role links to the work it led to. */
+export function Experience({
+  heading,
+  roles,
+  education,
+  projects,
+}: {
+  heading: string;
+  roles: Role[];
+  education: Education[];
+  projects: Project[];
+}) {
   return (
     <section
       id="experience"
-      className="mx-auto max-w-5xl scroll-mt-24 px-6 py-20 md:px-10 md:py-28"
+      data-section
+      aria-labelledby="experience-title"
+      className="wrap-page page-section split"
     >
-      <SectionHeading
-        index={1}
-        meta={`${String(roles.length).padStart(2, "0")} entries`}
-      >
-        Experience
-      </SectionHeading>
+      <h2 id="experience-title" className="section-heading lg:sticky lg:top-28">
+        {heading}
+      </h2>
+      <div>
+        {roles.map((role) => {
+          const { company, title, period, employment, description } = role;
+          const shipped = projectsFrom(role, projects);
 
-      <RevealGroup gap={0.12}>
-        {roles.map((role) => (
-          <Reveal
-            key={`${role.company}-${role.period}`}
-            as="article"
-            variants={riseIn}
-            className="grid gap-x-10 gap-y-4 border-t border-border py-8 md:grid-cols-[12rem_1fr]"
-          >
-            <div className="md:sticky md:top-24 md:self-start">
-              <p className="label text-muted">{role.period}</p>
-              {role.employment && (
-                <p className="label mt-2 text-muted/70">{role.employment}</p>
+          return (
+            <article data-reveal key={company + period} className="border-b pb-10 not-first:pt-10">
+              <RowHeading title={title} aside={period} />
+              <p className="mt-2 text-lg text-muted">{[company, employment].filter(Boolean).join(", ")}</p>
+              <p className="mt-5 max-w-[62ch] text-pretty text-lg leading-relaxed">
+                {description}
+              </p>
+              {shipped.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1">
+                  {shipped.map(({ slug, title: project, color }) => (
+                    <a key={slug} href={`#${slug}`} className="text-link py-1">
+                      <span className="swatch" style={toneStyle(color)} />
+                      See {project}
+                    </a>
+                  ))}
+                </div>
               )}
-            </div>
-
-            <div>
-              <h3 className="text-2xl font-medium md:text-3xl">{role.title}</h3>
-              <p className="label mt-2 text-accent">{role.company}</p>
-
-              <ul className="mt-6 space-y-3">
-                {role.highlights.map((highlight, i) => (
-                  <li
-                    key={i}
-                    className="grid grid-cols-[2.5rem_1fr] items-baseline gap-2 text-pretty leading-relaxed text-muted"
-                  >
-                    <span className="label text-muted/50">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    {highlight}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Reveal>
+            </article>
+          );
+        })}
+        {education.map(({ degree, school, period, honors }) => (
+          <article
+            data-reveal
+            key={degree + period}
+            className="border-b pb-10 not-first:pt-10 last:border-b-0 last:pb-0"
+          >
+            <RowHeading title={degree} aside={period} />
+            <p className="mt-2 text-lg text-muted">{[school, honors].filter(Boolean).join(", ")}</p>
+          </article>
         ))}
-      </RevealGroup>
+      </div>
     </section>
   );
 }

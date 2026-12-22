@@ -1,49 +1,23 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { ThemeProvider } from "next-themes";
-import { ReactLenis, type LenisRef } from "lenis/react";
-import { useReducedMotion } from "motion/react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ReactLenis } from "lenis/react";
+import { MotionConfig, useReducedMotion } from "motion/react";
 
-gsap.registerPlugin(ScrollTrigger);
-
-/**
- * Drives Lenis from GSAP's ticker instead of its own RAF loop, so smooth
- * scroll and ScrollTrigger share one clock and never fight each other.
- */
 function SmoothScroll({ children }: { children: React.ReactNode }) {
-  const lenisRef = useRef<LenisRef>(null);
   const reduced = useReducedMotion();
-
-  useEffect(() => {
-    if (reduced) return;
-
-    function update(time: number) {
-      lenisRef.current?.lenis?.raf(time * 1000);
-    }
-
-    gsap.ticker.add(update);
-    gsap.ticker.lagSmoothing(0);
-
-    const lenis = lenisRef.current?.lenis;
-    lenis?.on("scroll", ScrollTrigger.update);
-
-    return () => {
-      gsap.ticker.remove(update);
-      lenis?.off("scroll", ScrollTrigger.update);
-    };
-  }, [reduced]);
-
-  // Reduced motion gets native scrolling, no interception at all.
   if (reduced) return <>{children}</>;
 
   return (
     <ReactLenis
       root
-      ref={lenisRef}
-      options={{ autoRaf: false, duration: 1.1, smoothWheel: true }}
+      /*
+        `anchors`: in-page links (the header nav) scroll through Lenis.
+        Left to the browser, a link clicked while Lenis was still easing out
+        of a wheel scroll jumped, then got pulled straight back to where the
+        easing was headed. Lenis honours `scroll-margin-top` on the target.
+      */
+      options={{ autoRaf: true, duration: 0.9, smoothWheel: true, anchors: true }}
     >
       {children}
     </ReactLenis>
@@ -52,19 +26,21 @@ function SmoothScroll({ children }: { children: React.ReactNode }) {
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    /*
-     * Dark is the design's home state, so it is the default rather than the
-     * OS preference. `enableSystem` has to be off for that to hold: left on,
-     * the system preference wins and `defaultTheme` only applies when none
-     * can be read. The toggle still switches and still persists per visitor.
-     */
     <ThemeProvider
       attribute="class"
-      defaultTheme="dark"
+      defaultTheme="light"
       enableSystem={false}
       disableTransitionOnChange
     >
-      <SmoothScroll>{children}</SmoothScroll>
+      {/*
+        "user": under reduced motion Motion skips transform animations but
+        keeps fades. That lets components render one tree for everyone —
+        the same markup on the server and on the client's first render — and
+        still never move anything for visitors who asked it not to.
+      */}
+      <MotionConfig reducedMotion="user">
+        <SmoothScroll>{children}</SmoothScroll>
+      </MotionConfig>
     </ThemeProvider>
   );
 }

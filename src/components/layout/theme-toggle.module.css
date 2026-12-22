@@ -1,0 +1,50 @@
+.toggle {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 99px;
+  transition: background-color 0.25s;
+
+  &:hover {
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
+}
+
+.icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Light theme shows a sun; in the dark it is eclipsed into a moon. */
+.disc,
+.bite,
+.rays {
+  transform-origin: 50% 50%;
+  transition:
+    transform 0.6s var(--glide),
+    opacity 0.3s;
+}
+
+.disc {
+  transform: scale(0.55);
+}
+
+.bite {
+  transform: translate(16px, -12px);
+}
+
+:global(.dark) {
+  & .disc {
+    transform: scale(1);
+  }
+
+  & .bite {
+    transform: translate(5px, -4px);
+  }
+
+  & .rays {
+    opacity: 0;
+    transform: rotate(60deg) scale(0.4);
+  }
+}

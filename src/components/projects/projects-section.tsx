@@ -1,190 +1,190 @@
 "use client";
 
-import { useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
-import { motion, useScroll, useSpring, useTransform, useVelocity } from "motion/react";
-import { SectionHeading } from "@/components/layout/section-heading";
-import { ProjectModal } from "@/components/projects/project-modal";
-import { ProjectRow } from "@/components/projects/project-row";
-import { ActionButton } from "@/components/ui/action";
-import { useMotionSafe } from "@/hooks/use-motion-safe";
+import { useLenis } from "lenis/react";
+import { MoreProjects } from "@/components/projects/more-projects";
+import { ProjectBadge } from "@/components/projects/project-badge";
+import { ProjectImage, hasProjectImage } from "@/components/projects/project-image";
+import { Icon } from "@/components/ui/icons";
+import { ToolLogo } from "@/components/ui/tool-logo";
 import type { Project } from "@/lib/content";
-
-gsap.registerPlugin(ScrollTrigger, useGSAP);
-
-/** How far scroll velocity is allowed to lean the list, in degrees. */
-const MAX_SKEW = 1.6;
-
-/** Projects shown on the page. The rest are one click away in the modal. */
-const OVERVIEW_LIMIT = 3;
+import { toneStyle } from "@/lib/tones";
+import type { Logo } from "@/lib/tools";
+import styles from "./projects-section.module.css";
 
 /**
- * Overview only — title, kind, year and stack. Everything long-form lives in
- * the modal, so the section stays scannable and the page stays short.
+ * One project, one screen, one colour. On a large screen each panel sticks
+ * and the next slides over it while it settles back; elsewhere they follow
+ * one another down the page. Projects that aren't featured are listed after.
  */
-export function ProjectsSection({ projects }: { projects: Project[] }) {
-  const root = useRef<HTMLElement>(null);
-  const { reduced, safe } = useMotionSafe();
+export function ProjectsSection({
+  projects: all,
+  heading,
+  moreHeading,
+  logos,
+}: {
+  projects: Project[];
+  heading: string;
+  moreHeading: string;
+  /** By the name each project's stack uses. */
+  logos: Record<string, Logo>;
+}) {
+  const projects = all.filter(({ featured }) => featured);
+  const lenis = useLenis();
 
-  const [focusedSlug, setFocusedSlug] = useState<string | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  // Scroll velocity leans the list very slightly, which reads as weight.
-  const { scrollY } = useScroll();
-  const velocity = useVelocity(scrollY);
-  const smoothVelocity = useSpring(velocity, { damping: 50, stiffness: 320 });
-  const skewY = useTransform(
-    smoothVelocity,
-    [-2500, 0, 2500],
-    [MAX_SKEW, 0, -MAX_SKEW],
-    { clamp: true },
-  );
-
-  useGSAP(
-    () => {
-      if (reduced) return;
-
-      // The rail draws down as the section scrolls through.
-      gsap.fromTo(
-        ".js-rail",
-        { scaleY: 0 },
-        {
-          scaleY: 1,
-          ease: "none",
-          scrollTrigger: {
-            trigger: root.current,
-            start: "top 65%",
-            end: "bottom 75%",
-            scrub: 0.4,
-          },
-        },
-      );
-
-      /*
-       * Blur-to-sharp lift. Everything in the row resolves at once rather
-       * than stepping through a stagger — the blur is what does the work,
-       * and a single short gesture reads faster and less fussy than parts
-       * arriving one after another.
-       */
-      gsap.utils.toArray<HTMLElement>(".js-row").forEach((row) => {
-        const timeline = gsap.timeline({
-          scrollTrigger: { trigger: row, start: "top 85%", once: true },
-        });
-
-        timeline.from(row.querySelector(".js-row-body"), {
-          opacity: 0,
-          y: 26,
-          filter: "blur(10px)",
-          duration: 0.7,
-          ease: "power2.out",
-          // A lingering filter keeps a compositing layer alive for the life
-          // of the page; drop it once the tween lands.
-          clearProps: "filter",
-        });
-
-        timeline.from(
-          row.querySelector(".js-row-rule"),
-          { scaleX: 0, duration: 0.8, ease: "power2.out" },
-          "<",
-        );
-
-        const media = row.querySelector(".js-row-media");
-        if (media) {
-          // Overshoot settling back to rest — the thumbnail lands a beat
-          // after the text, which is what gives the row its weight.
-          timeline.from(
-            media,
-            { scale: 1.12, opacity: 0, duration: 1, ease: "power3.out" },
-            "<0.05",
-          );
-        }
-      });
-
-      /*
-       * Thumbnails change row heights as they decode, and ScrollTrigger
-       * caches positions at setup. Without a refresh once they land, rows
-       * reveal against stale offsets — or never reach their trigger at all.
-       */
-      const images = Array.from(root.current?.querySelectorAll("img") ?? []);
-      let pending = images.filter((img) => !img.complete).length;
-
-      if (pending === 0) {
-        ScrollTrigger.refresh();
-      } else {
-        const settle = () => {
-          pending -= 1;
-          if (pending <= 0) ScrollTrigger.refresh();
-        };
-        images
-          .filter((img) => !img.complete)
-          .forEach((img) => {
-            img.addEventListener("load", settle, { once: true });
-            img.addEventListener("error", settle, { once: true });
-          });
-      }
-    },
-    { scope: root, dependencies: [reduced] },
-  );
-
-  const shown = projects.slice(0, OVERVIEW_LIMIT);
-  const hiddenCount = projects.length - shown.length;
-
-  const openModal = (slug: string | null) => {
-    setFocusedSlug(slug);
-    setIsModalOpen(true);
+  /*
+   * A panel stays "on screen" to the browser while another covers it, so
+   * tabbing back up would move focus somewhere hidden. Bring the panel back.
+   */
+  const reveal = (panel: HTMLElement, slug: string) => {
+    const anchor = document.getElementById(slug);
+    if (!anchor || getComputedStyle(panel).position !== "sticky") return;
+    const { top } = anchor.getBoundingClientRect();
+    if (Math.abs(top) < window.innerHeight / 10) return;
+    if (lenis) lenis.scrollTo(anchor, { immediate: true, force: true });
+    else anchor.scrollIntoView();
   };
 
   return (
     <section
-      ref={root}
       id="work"
-      className="relative mx-auto max-w-5xl scroll-mt-24 px-6 py-20 md:px-10 md:py-28"
+      data-section
+      aria-label={heading}
+      style={
+        { timelineScope: projects.map((_, index) => `--panel-${index}`).join(", ") } as React.CSSProperties
+      }
     >
-      <SectionHeading
-        index={2}
-        meta={`${String(projects.length).padStart(2, "0")} total`}
-      >
-        Work
-      </SectionHeading>
-
-      <div className="relative">
-        <div
-          aria-hidden
-          className="absolute left-0 top-0 hidden h-full w-px bg-border md:block"
-        >
-          <div className="js-rail h-full w-px origin-top bg-accent" />
-        </div>
-
-        <motion.ul className="md:pl-10" style={safe({ skewY })}>
-          {shown.map((project, index) => (
-            <ProjectRow
-              key={project.slug}
-              project={project}
-              index={index}
-              onOpen={() => openModal(project.slug)}
-            />
-          ))}
-        </motion.ul>
+      {/* Panels stick within this, so the last one leaves before the list. */}
+      <div className={styles.panels}>
+        {projects.map((project, index) => (
+          <Panel
+            key={project.slug}
+            project={project}
+            logos={logos}
+            index={index}
+            last={index === projects.length - 1}
+            onReveal={(panel) => reveal(panel, project.slug)}
+          />
+        ))}
       </div>
-
-      <ActionButton
-        onClick={() => openModal(null)}
-        arrow="right"
-        className="mt-10 md:ml-10"
-      >
-        {hiddenCount > 0
-          ? `View all ${projects.length} projects`
-          : "View all projects"}
-      </ActionButton>
-
-      <ProjectModal
-        projects={projects}
-        open={isModalOpen}
-        focused={focusedSlug}
-        onClose={() => setIsModalOpen(false)}
+      <MoreProjects
+        projects={all.filter(({ featured }) => !featured)}
+        heading={moreHeading}
+        logos={logos}
       />
     </section>
+  );
+}
+
+function Panel({
+  project,
+  logos,
+  index,
+  last,
+  onReveal,
+}: {
+  project: Project;
+  logos: Record<string, Logo>;
+  index: number;
+  last: boolean;
+  onReveal: (panel: HTMLElement) => void;
+}) {
+  const { slug, title, caption, role, year, kind, stack, demo, repo, features } = project;
+
+  return (
+    <>
+      {/* Links land here: the panel itself is sticky and has no fixed place. */}
+      <div id={slug} data-project />
+      <article
+        aria-labelledby={`${slug}-title`}
+        className={styles.panel}
+        style={
+          {
+            "--own": `--panel-${index}`,
+            "--next": `--panel-${index + 1}`,
+          } as React.CSSProperties
+        }
+        data-last={last || undefined}
+        onFocus={(event) => {
+          if (event.target.matches(":focus-visible")) {
+            // After the browser’s own scroll to the link, which comes later.
+            const panel = event.currentTarget;
+            requestAnimationFrame(() => onReveal(panel));
+          }
+        }}
+      >
+        <div className={`tone ${styles.sheet}`} style={toneStyle(project.color)}>
+          <header className={styles.head}>
+            <h2 id={`${slug}-title`} className={styles.title}>
+              <span>{title}</span>
+            </h2>
+            <ProjectBadge kind={kind} className={styles.badge} />
+          </header>
+
+          <div className={styles.words}>
+            <p>{caption}</p>
+
+            <dl className={styles.facts}>
+              <div>
+                <dt>Role</dt>
+                <dd>{role}</dd>
+              </div>
+              <div>
+                <dt>When</dt>
+                <dd>{year}</dd>
+              </div>
+              <div>
+                <dt>Built with</dt>
+                <dd>
+                  <ul className={styles.stack}>
+                    {stack.map((tool) => {
+                      const logo = logos[tool];
+                      return (
+                        <li key={tool}>
+                          {logo && <ToolLogo logo={logo} className="size-[1.1em]" />}
+                          {tool}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </dd>
+              </div>
+            </dl>
+
+            {(demo || repo) && (
+              <p className={styles.links}>
+                {demo && (
+                  <a href={demo} target="_blank" rel="noreferrer">
+                    Open {title}
+                    <Icon name="upRight" className="size-4" />
+                  </a>
+                )}
+                {repo && (
+                  <a href={repo} target="_blank" rel="noreferrer">
+                    Read the code
+                  </a>
+                )}
+              </p>
+            )}
+          </div>
+
+          {hasProjectImage(project) ? (
+            <div className={styles.shot}>
+              <ProjectImage
+                project={project}
+                width={1600}
+                height={1000}
+                sizes="(min-width: 60rem) 62vw, 95vw"
+              />
+            </div>
+          ) : (
+            <ul className={styles.features} aria-label="What it covers">
+              {(features.length ? features : stack).map((feature) => (
+                <li key={feature}>{feature}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </article>
+    </>
   );
 }

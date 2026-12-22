@@ -1,12 +1,36 @@
 import { defineQuery } from "next-sanity";
 
+export const homepageQuery = defineQuery(`
+  *[_type == "homepage"][0]{
+    headline,
+    contactButton,
+    sections[]{ key, heading, text, rows[]{ title, aside, text, url } },
+    moreHeading,
+    otherToolsHeading,
+    askHeading,
+    askText,
+    challengeHeading,
+    challengeText,
+    challengeButton,
+    greeting,
+    questions,
+    contactHeading
+  }
+`);
+
 export const profileQuery = defineQuery(`
   *[_type == "profile"][0]{
     name,
     title,
+    openToWork,
+    availability,
+    introduction,
+    about,
     intro,
     email,
     location,
+    timeZone,
+    "resume": resume.asset->url,
     socials[]{ label, href }
   }
 `);
@@ -17,7 +41,9 @@ export const experienceQuery = defineQuery(`
     title,
     period,
     employment,
-    highlights
+    description,
+    highlights,
+    "projects": projects[]->slug.current
   }
 `);
 
@@ -25,26 +51,35 @@ export const projectsQuery = defineQuery(`
   *[_type == "project"] | order(order asc, year desc){
     "slug": slug.current,
     title,
+    featured,
     summary,
+    caption,
     year,
     role,
     kind,
+    color,
+    features,
     stack,
     repo,
     demo,
-    cover{ ..., alt }
+    "cover": select(defined(cover.asset._ref) => cover{
+      ...,
+      "lqip": asset->metadata.lqip
+    })
   }
 `);
 
 export const skillsQuery = defineQuery(`
   *[_type == "skillGroup"] | order(order asc){
     title,
-    items
+    items,
+    atWork,
+    "logos": logos[]{ name, color, "src": image.asset->url }
   }
 `);
 
 export const educationQuery = defineQuery(`
-  *[_type == "education"][0]{
+  *[_type == "education"] | order(order asc, period desc){
     degree,
     school,
     period,

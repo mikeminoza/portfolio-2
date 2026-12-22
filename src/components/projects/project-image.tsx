@@ -1,4 +1,7 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import Image, { type ImageLoader } from "next/image";
 import { urlFor } from "@/sanity/client";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/content";
@@ -15,42 +18,61 @@ export function hasProjectImage(project: Project) {
  * CDN. Otherwise the checked-in screenshot in `/public/projects` is used, so
  * the site still shows artwork before the CMS is connected.
  *
- * Renders nothing when neither exists, rather than a broken frame.
+ * Failed remote requests can still use the bundled photo or a title.
  */
 export function ProjectImage({
   project,
   width,
   height,
   sizes,
+  priority,
   className,
-  priority = false,
 }: {
   project: Project;
   width: number;
   height: number;
   sizes: string;
+  /**
+   * For images on the first screen: `high` for the one that shows, `low` for
+   * those hidden until asked for. Leave unset further down the page.
+   */
+  priority?: "high" | "low";
   className?: string;
-  priority?: boolean;
 }) {
-  const source = project.cover
-    ? {
-        src: urlFor(project.cover).width(width).height(height).url(),
-        alt: project.cover.alt ?? `${project.title} screenshot`,
-      }
-    : project.staticCover
-      ? { src: project.staticCover.src, alt: project.staticCover.alt }
-      : null;
+  const [failed, setFailed] = useState<"remote" | "local" | null>(null);
+  const cover = failed ? null : project.cover;
+  const source = cover
+    ? { src: urlFor(cover).url(), alt: cover.alt ?? `${project.title} screenshot` }
+    : project.staticCover;
 
-  if (!source) return null;
+  // Let the CDN crop each responsive size once. Local screenshots still
+  // use Next's built-in optimizer.
+  const loader: ImageLoader | undefined = cover
+    ? ({ width: size }) =>
+        urlFor(cover).width(size).height(Math.round((size * height) / width)).url()
+    : undefined;
+
+  if (!source || failed === "local") {
+    return (
+      <span className="grid aspect-[1.6] place-items-center bg-surface p-4 text-foreground text-center text-2xl font-semibold">
+        {project.title}
+      </span>
+    );
+  }
 
   return (
     <Image
+      loader={loader}
       src={source.src}
       alt={source.alt}
       width={width}
       height={height}
       sizes={sizes}
-      priority={priority}
+      loading={priority === "high" ? "eager" : "lazy"}
+      fetchPriority={priority}
+      placeholder={cover?.lqip ? "blur" : "empty"}
+      blurDataURL={cover?.lqip}
+      onError={() => setFailed(cover ? "remote" : "local")}
       className={cn("h-auto w-full object-cover", className)}
     />
   );

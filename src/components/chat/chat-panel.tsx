@@ -3,15 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChatBubble, type ChatMessage } from "@/components/chat/chat-message";
+import { Monogram } from "@/components/layout/monogram";
+import type { AskFn } from "@/components/panels/panels-provider";
+import { useStage } from "@/components/stage/stage-provider";
+import { Icon } from "@/components/ui/icons";
 import { useEscapeKey } from "@/hooks/use-escape-key";
-import { useMotionSafe } from "@/hooks/use-motion-safe";
 import {
   ask as askAssistant,
-  OPENING_SUGGESTIONS,
   type AnswerSource,
   type ChatContext,
 } from "@/lib/chat";
 import { ease } from "@/lib/motion";
+import { toneStyle } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 import { Z } from "@/lib/z-layers";
 
@@ -23,17 +26,22 @@ import { Z } from "@/lib/z-layers";
  * out of quota or failing. The header states which one answered rather than
  * letting the visitor assume.
  *
- * Open state is owned by the dock, so the trigger can sit beside the other
- * launchers rather than being positioned relative to this panel.
+ * PanelsProvider owns the open state and can send an opening question. The
+ * header takes the colour of the project on screen, and while there is one,
+ * questions about it are offered above the input.
  */
 export function ChatPanel({
   context,
+  greeting,
   open,
   onClose,
+  registerAsk,
 }: {
   context: ChatContext;
+  greeting: string;
   open: boolean;
   onClose: () => void;
+  registerAsk?: (ask: AskFn | null) => void;
 }) {
   const [draft, setDraft] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -41,7 +49,10 @@ export function ChatPanel({
   /** Which engine answered last — the header says so rather than guessing. */
   const [source, setSource] = useState<AnswerSource | null>(null);
 
-  const { safe } = useMotionSafe();
+  const { project, projects } = useStage();
+  const tone = (project ?? projects[0])?.color;
+  const firstName = context.profile.name.split(" ")[0];
+
   const nextId = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -76,15 +87,32 @@ export function ChatPanel({
     [context, push],
   );
 
-  // Greet on first open, not on mount — nothing should happen before asking.
-  useEffect(() => {
-    if (!open || messages.length) return;
+  // Greet once, on first open rather than on mount — nothing should happen
+  // before the visitor asks. A ref rather than `messages.length`, because a
+  // question asked from outside can land before the greeting would.
+  const greeted = useRef(false);
+  const greet = useCallback(() => {
+    if (greeted.current) return;
+    greeted.current = true;
     push({
       from: "site",
-      text: `Hi — ask me anything about ${context.profile.name.split(" ")[0]}'s work.`,
-      suggestions: OPENING_SUGGESTIONS.slice(0, 4),
+      text: greeting,
+      suggestions: context.questions,
     });
-  }, [open, messages.length, push, context.profile.name]);
+  }, [push, greeting, context.questions]);
+
+  useEffect(() => {
+    if (open) greet();
+  }, [open, greet]);
+
+  // Greet first when opening this panel with a question.
+  useEffect(() => {
+    registerAsk?.((question) => {
+      greet();
+      void ask(question);
+    });
+    return () => registerAsk?.(null);
+  }, [registerAsk, greet, ask]);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -107,43 +135,44 @@ export function ChatPanel({
       {open && (
         <motion.div
           key="assistant-panel"
+          data-chat-panel
           role="dialog"
           aria-label="Ask about this portfolio"
-          initial={safe({ opacity: 0, y: 12, scale: 0.98 })}
-          animate={safe({ opacity: 1, y: 0, scale: 1 })}
-          exit={safe({ opacity: 0, y: 12, scale: 0.98 })}
+          initial={{ opacity: 0, y: 12, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 12, scale: 0.98 }}
           transition={{ duration: 0.22, ease }}
           style={{ transformOrigin: "bottom right" }}
           className={cn(
-            "fixed bottom-20 right-4 flex h-[min(32rem,70svh)] w-[min(23rem,calc(100vw-2rem))] flex-col border border-border bg-background shadow-2xl md:bottom-24 md:right-8",
+            "fixed right-3 bottom-3 flex h-[min(38rem,calc(100dvh-6.5rem))] w-[min(25rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-3xl border border-border bg-background shadow-2xl md:right-5 md:bottom-5",
             Z.assistant,
           )}
         >
-          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
-            <div>
-              <p className="label text-foreground">
-                <span className="text-accent">?</span>
-                <span className="mx-2 text-muted">/</span>
-                Ask
-              </p>
+          <header
+            className="tone flex shrink-0 items-center gap-3 px-4 py-3.5 transition-colors duration-500"
+            style={tone ? toneStyle(tone) : undefined}
+          >
+            <Monogram className="h-5 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold tracking-[-0.02em]">Ask about {firstName}</p>
               {/*
                 The AI label has to follow what actually answered. Calling a
                 scripted fallback "AI" would be a lie to the visitor, so the
                 fallback says the AI is unavailable instead.
               */}
-              <p className="mt-1 font-mono text-[10px] text-muted">
+              <p className="text-[0.8125rem] leading-snug">
                 {source === "scripted"
-                  ? "AI unavailable · answering from this site’s content"
-                  : "AI assistant · answers only from this site’s content"}
+                  ? "AI unavailable, using this site’s content"
+                  : "AI answers from this site’s content"}
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
-              className="grid size-7 shrink-0 place-items-center border border-border text-muted transition-colors hover:border-accent hover:text-accent"
+              aria-label="Close assistant"
+              className="grid size-10 shrink-0 place-items-center rounded-full transition-colors hover:bg-(--ink)/12"
             >
-              <span aria-hidden>&times;</span>
+              <Icon name="close" className="size-[1.1rem]" />
             </button>
           </header>
 
@@ -166,28 +195,52 @@ export function ChatPanel({
             {thinking && <TypingDots />}
           </div>
 
+          {project && (
+            <ul
+              aria-label={`Questions about ${project.title}`}
+              className="flex shrink-0 flex-wrap gap-1.5 border-t border-border px-3 pt-3"
+            >
+              {[`Tell me about ${project.title}`, `What was ${project.title} built with?`].map(
+                (question) => (
+                  <li key={question}>
+                    <button
+                      type="button"
+                      onClick={() => void ask(question)}
+                      className="flex min-h-8 items-center gap-1.5 rounded-full border border-border px-3 text-[0.8125rem] font-medium transition-colors hover:border-foreground"
+                    >
+                      <span className="swatch" style={toneStyle(project.color)} />
+                      {question}
+                    </button>
+                  </li>
+                ),
+              )}
+            </ul>
+          )}
+
           <form
             onSubmit={(event) => {
               event.preventDefault();
               void ask(draft);
             }}
-            className="flex shrink-0 items-center gap-2 border-t border-border p-3"
+            className={cn("flex shrink-0 items-center gap-2 p-3", !project && "border-t border-border")}
           >
             <input
               ref={inputRef}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder="Ask a question…"
+              placeholder="Ask a question"
               aria-label="Your question"
+              autoComplete="off"
               maxLength={200}
-              className="min-w-0 flex-1 border border-border bg-transparent px-3 py-2 font-mono text-xs text-foreground outline-none placeholder:text-muted/60 focus:border-accent"
+              className="h-11 min-w-0 flex-1 rounded-full border border-muted/60 bg-background px-4 text-base text-foreground outline-none placeholder:text-muted focus:border-foreground"
             />
             <button
               type="submit"
+              aria-label="Send"
               disabled={!draft.trim()}
-              className="label shrink-0 border border-border px-3 py-2 text-muted transition-colors enabled:hover:border-accent enabled:hover:text-accent disabled:opacity-40"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-foreground text-background transition-[scale,opacity] enabled:hover:scale-105 enabled:active:scale-95 disabled:opacity-40"
             >
-              Send
+              <Icon name="up" className="size-[1.1rem]" />
             </button>
           </form>
         </motion.div>

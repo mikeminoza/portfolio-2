@@ -4,11 +4,7 @@ import {
   type ChatContext,
 } from "@/lib/chat/engine";
 
-export {
-  OPENING_SUGGESTIONS,
-  type ChatAnswer,
-  type ChatContext,
-} from "@/lib/chat/engine";
+export type { ChatAnswer, ChatContext } from "@/lib/chat/engine";
 
 export type AnswerSource = "gemini" | "scripted";
 

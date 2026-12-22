@@ -4,6 +4,7 @@ import type {
   Project,
   Role,
   SkillGroup,
+  TextSection,
 } from "@/lib/content";
 
 /**
@@ -23,7 +24,11 @@ export type ChatContext = {
   roles: Role[];
   projects: Project[];
   skills: SkillGroup[];
-  education: Education;
+  education: Education[];
+  /** Sections written in Studio. */
+  sections: TextSection[];
+  /** The starter questions, also offered when there is no better follow-up. */
+  questions: string[];
 };
 
 export type ChatAnswer = {
@@ -35,6 +40,8 @@ export type ChatAnswer = {
 /** Lowercase, strip punctuation, collapse whitespace. */
 function normalize(input: string) {
   return input
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^\w\s+#.]/g, " ")
     .replace(/\s+/g, " ")
@@ -51,13 +58,8 @@ const list = (items: string[]) =>
     ? (items[0] ?? "")
     : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
-export const OPENING_SUGGESTIONS = [
-  "What does he do?",
-  "Where does he work?",
-  "Show me his projects",
-  "Does he know Laravel?",
-  "How do I get in touch?",
-];
+const describeEducation = ({ degree, honors, school, period }: Education) =>
+  `${degree}${honors ? `, ${honors}` : ""} — ${school}, ${period}.`;
 
 /** Every technology mentioned anywhere, mapped slug -> canonical label. */
 function techIndex(ctx: ChatContext) {
@@ -101,6 +103,10 @@ function techAnswer(ctx: ChatContext, label: string): ChatAnswer {
     );
   }
 
+  if (!roles.length && group?.atWork?.some((item) => slug(item) === target)) {
+    parts.push("He has used it at work.");
+  }
+
   if (projects.length) {
     parts.push(
       `It's also in ${list(projects.map((p) => p.title))}.`,
@@ -139,6 +145,23 @@ function projectAnswer(ctx: ChatContext, project: Project): ChatAnswer {
   };
 }
 
+/** What he did at a named employer. */
+function roleAnswer(role: Role): ChatAnswer {
+  return {
+    text: `At ${role.company} (${[role.title, role.period].filter(Boolean).join(", ")}):\n\n${role.highlights
+      .map((highlight) => `— ${highlight}`)
+      .join("\n")}`,
+    suggestions: ["What's his stack?", "Show me his projects", "How do I get in touch?"],
+  };
+}
+
+/** "Applus" is enough to mean "Applus Velosi Philippines". */
+function namesCompany(query: string, company: string) {
+  const name = normalize(company);
+  const [first] = name.split(" ");
+  return Boolean(name) && (query.includes(name) || (first.length > 4 && query.split(" ").includes(first)));
+}
+
 type Intent = {
   id: string;
   keywords: string[];
@@ -151,7 +174,7 @@ const INTENTS: Intent[] = [
     keywords: ["hi", "hello", "hey", "yo", "good morning", "good evening"],
     build: (ctx) => ({
       text: `Hi — I answer questions about ${ctx.profile.name}. Ask about his experience, projects, stack or how to reach him.`,
-      suggestions: OPENING_SUGGESTIONS.slice(0, 3),
+      suggestions: ctx.questions.slice(0, 3),
     }),
   },
   {
@@ -186,14 +209,13 @@ const INTENTS: Intent[] = [
       "career",
       "currently",
       "where does he work",
-      "glophics",
       "intern",
       "internship",
     ],
     build: (ctx) => {
       const [current, ...past] = ctx.roles;
       if (!current) {
-        return { text: "No experience listed yet.", suggestions: OPENING_SUGGESTIONS.slice(0, 3) };
+        return { text: "No experience listed yet.", suggestions: ctx.questions.slice(0, 3) };
       }
 
       const lines = [
@@ -209,22 +231,19 @@ const INTENTS: Intent[] = [
 
       return {
         text: lines.filter(Boolean).join("\n\n"),
-        suggestions: ["What does he do at Glophics?", "Show me his projects", "What's his stack?"],
+        suggestions: [`What does he do at ${current.company}?`, "Show me his projects", "What's his stack?"],
       };
     },
   },
   {
     id: "current-detail",
-    keywords: ["what does he do at", "day to day", "responsibilities", "musticker"],
+    keywords: ["what does he do at", "day to day", "responsibilities"],
     build: (ctx) => {
       const current = ctx.roles[0];
       if (!current) {
-        return { text: "No current role listed.", suggestions: OPENING_SUGGESTIONS.slice(0, 3) };
+        return { text: "No current role listed.", suggestions: ctx.questions.slice(0, 3) };
       }
-      return {
-        text: `At ${current.company} he:\n\n${current.highlights.map((h) => `— ${h}`).join("\n")}`,
-        suggestions: ["What's his stack?", "Show me his projects", "How do I get in touch?"],
-      };
+      return roleAnswer(current);
     },
   },
   {
@@ -239,12 +258,19 @@ const INTENTS: Intent[] = [
       "side project",
       "show me",
     ],
-    build: (ctx) => ({
-      text: `He has ${ctx.projects.length} projects listed:\n\n${ctx.projects
-        .map((p) => `— ${p.title} (${p.year}): ${p.summary}`)
-        .join("\n\n")}`,
-      suggestions: ctx.projects.slice(0, 2).map((p) => `Tell me about ${p.title}`).concat("What's his stack?"),
-    }),
+    build: (ctx) => {
+      const featured = ctx.projects.filter((p) => p.featured);
+      const others = ctx.projects.filter((p) => !p.featured);
+
+      return {
+        text: [
+          `He has ${ctx.projects.length} projects listed:`,
+          ...featured.map((p) => `— ${p.title} (${p.year}): ${p.summary}`),
+          ...(others.length ? [`Also ${list(others.map((p) => p.title))}.`] : []),
+        ].join("\n\n"),
+        suggestions: featured.slice(0, 2).map((p) => `Tell me about ${p.title}`).concat("What's his stack?"),
+      };
+    },
   },
   {
     id: "skills",
@@ -266,7 +292,11 @@ const INTENTS: Intent[] = [
       text: ctx.skills
         .map((group) => `${group.title}: ${group.items.join(", ")}`)
         .join("\n\n"),
-      suggestions: ["Does he know Laravel?", "Show me his projects", "Where does he work?"],
+      suggestions: [
+        ...ctx.projects.slice(0, 1).flatMap(({ stack }) => stack.slice(0, 1)).map((tool) => `Does he know ${tool}?`),
+        "Show me his projects",
+        "Where does he work?",
+      ],
     }),
   },
   {
@@ -283,7 +313,7 @@ const INTENTS: Intent[] = [
       "cum laude",
     ],
     build: (ctx) => ({
-      text: `${ctx.education.degree}${ctx.education.honors ? `, ${ctx.education.honors}` : ""} — ${ctx.education.school}, ${ctx.education.period}.`,
+      text: ctx.education.map(describeEducation).join("\n\n"),
       suggestions: ["What's his stack?", "Where does he work?", "How do I get in touch?"],
     }),
   },
@@ -305,10 +335,12 @@ const INTENTS: Intent[] = [
       "freelance",
     ],
     build: (ctx) => ({
-      text: `Email is the best route: ${ctx.profile.email}\n\n${ctx.profile.socials
-        .filter((s) => !s.href.startsWith("mailto:"))
+      text: `Email is the best route: ${ctx.profile.email}\n\n${[
+        ...(ctx.profile.resume ? [{ label: "Résumé", href: ctx.profile.resume }] : []),
+        ...ctx.profile.socials.filter((s) => !s.href.startsWith("mailto:")),
+      ]
         .map((s) => `${s.label}: ${s.href}`)
-        .join("\n")}\n\nHe's based in ${ctx.profile.location} and open to new opportunities.`,
+        .join("\n")}\n\nHe's based in ${ctx.profile.location}${ctx.profile.openToWork ? " and open to new opportunities" : ""}.`,
       suggestions: ["What does he do?", "Show me his projects"],
     }),
   },
@@ -316,7 +348,7 @@ const INTENTS: Intent[] = [
     id: "location",
     keywords: ["where", "location", "based", "remote", "timezone", "country", "city"],
     build: (ctx) => ({
-      text: `He's based in ${ctx.profile.location}, and works with teams anywhere.`,
+      text: `He's based in ${ctx.profile.location}.`,
       suggestions: ["Where does he work?", "How do I get in touch?"],
     }),
   },
@@ -348,7 +380,7 @@ export function answer(query: string, ctx: ChatContext): ChatAnswer {
   if (!q) {
     return {
       text: "Ask me something about his experience, projects or stack.",
-      suggestions: OPENING_SUGGESTIONS.slice(0, 3),
+      suggestions: ctx.questions.slice(0, 3),
     };
   }
 
@@ -356,7 +388,11 @@ export function answer(query: string, ctx: ChatContext): ChatAnswer {
   const named = ctx.projects.find((p) => q.includes(normalize(p.title)));
   if (named) return projectAnswer(ctx, named);
 
-  // 2. A technology named outright.
+  // 2. An employer named outright.
+  const employer = ctx.roles.find((role) => namesCompany(q, role.company));
+  if (employer) return roleAnswer(employer);
+
+  // 3. A technology named outright.
   const tech = techIndex(ctx);
   for (const [key, label] of tech) {
     // Guard against very short slugs ("c", "go") matching inside other words.
@@ -369,7 +405,7 @@ export function answer(query: string, ctx: ChatContext): ChatAnswer {
     }
   }
 
-  // 3. Otherwise, the best-scoring intent.
+  // 4. Otherwise, the best-scoring intent.
   const ranked = INTENTS.map((intent) => ({
     intent,
     score: scoreIntent(intent, q),
@@ -379,14 +415,14 @@ export function answer(query: string, ctx: ChatContext): ChatAnswer {
 
   if (ranked[0]) return ranked[0].intent.build(ctx);
 
-  // 4. No intent matched — search the content before giving up. "Has he led a
+  // 5. No intent matched — search the content before giving up. "Has he led a
   //    team?" has no intent, but the Applus highlight literally says he did.
   const found = search(q, ctx);
   if (found) return found;
 
   return {
     text: "I only know what's on this page — his experience, projects, stack, education and contact details. Try one of these:",
-    suggestions: OPENING_SUGGESTIONS.slice(0, 4),
+    suggestions: ctx.questions.slice(0, 4),
   };
 }
 
@@ -419,10 +455,15 @@ function corpus(ctx: ChatContext) {
   for (const group of ctx.skills) {
     entries.push({ text: group.items.join(", "), source: group.title });
   }
-  entries.push({
-    text: `${ctx.education.degree}${ctx.education.honors ? `, ${ctx.education.honors}` : ""} at ${ctx.education.school}, ${ctx.education.period}.`,
-    source: "Education",
-  });
+  for (const education of ctx.education) {
+    entries.push({ text: describeEducation(education), source: "Education" });
+  }
+  for (const { heading, paragraphs, rows } of ctx.sections) {
+    for (const text of paragraphs) entries.push({ text, source: heading });
+    for (const { title, aside, text } of rows) {
+      entries.push({ text: [title, aside, text].filter(Boolean).join(", "), source: heading });
+    }
+  }
 
   return entries;
 }

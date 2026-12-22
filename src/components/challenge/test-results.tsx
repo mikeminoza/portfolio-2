@@ -35,7 +35,7 @@ export function TestResults({
 
   if (result.status === "error" || result.status === "timeout") {
     return (
-      <div className="border border-border p-3">
+      <div className="rounded-2xl border border-border p-3">
         <Tag size="sm" treatment="label">
           {result.status === "timeout" ? "Timed out" : "Error"}
         </Tag>
@@ -74,7 +74,7 @@ function Outcome({ outcome }: { outcome: TestOutcome }) {
   return (
     <li
       className={cn(
-        "border px-3 py-2 font-mono text-xs leading-relaxed",
+        "rounded-xl border px-3 py-2 font-mono text-xs leading-relaxed",
         outcome.passed ? "border-accent/40" : "border-border",
       )}
     >

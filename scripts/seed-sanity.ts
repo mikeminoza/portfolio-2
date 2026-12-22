@@ -2,7 +2,7 @@
  * Pushes the bundled content into Sanity, plus the project screenshots.
  *
  * Run once after creating the project so the Studio starts populated instead
- * of empty. It reads `SEED` from `lib/content.ts` — the same data the site
+ * of empty. It reads `SEED` from `lib/defaults.ts` — the same data the site
  * renders before the CMS is connected — so the two can never disagree.
  *
  *   pnpm seed
@@ -17,7 +17,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createClient } from "@sanity/client";
-import { SEED } from "../src/lib/content";
+import { DEFAULTS as SEED } from "../src/lib/defaults";
 
 const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID;
 const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET ?? "production";
@@ -81,7 +81,7 @@ async function main() {
   const force = process.argv.includes("--force");
 
   const existing = await client.fetch<number>(
-    `count(*[_type in ["profile","role","project","skillGroup","education"]])`,
+    `count(*[_type in ["homepage","profile","role","project","skillGroup","education"]])`,
   );
 
   if (existing > 0 && !force) {
@@ -95,9 +95,24 @@ async function main() {
   console.log(`Seeding ${projectId}/${dataset}…`);
 
   const documents: Record<string, unknown>[] = [
+    {
+      _id: "homepage",
+      _type: "homepage",
+      ...SEED.homepage,
+      sections: SEED.homepage.sections.map((section) => ({
+        _key: section.key,
+        _type: "section",
+        ...section,
+      })),
+    },
     { _id: "profile", _type: "profile", ...SEED.profile },
-    { _id: "education", _type: "education", ...SEED.education },
   ];
+
+  SEED.education.forEach((education, index) => {
+    // The first keeps the id it had when there could only be one.
+    const _id = index ? `education-${slugify(education.degree)}` : "education";
+    documents.push({ _id, _type: "education", ...education, order: index });
+  });
 
   SEED.experience.forEach((role, index) => {
     documents.push({
@@ -127,10 +142,13 @@ async function main() {
       _type: "project",
       title: project.title,
       slug: { _type: "slug", current: project.slug },
+      caption: project.caption,
       summary: project.summary,
       year: project.year,
       role: project.role,
       kind: project.kind,
+      color: project.color,
+      features: project.features,
       stack: project.stack,
       order: index,
       ...(project.repo ? { repo: project.repo } : {}),

@@ -47,7 +47,7 @@ function SetupNotice() {
       </pre>
       <p style={{ color: "#666", marginTop: "1.25rem" }}>
         Restart the dev server afterwards. The site itself runs on the seed
-        content in <code>src/lib/content.ts</code> until then.
+        content in <code>src/lib/defaults.ts</code> until then.
       </p>
     </main>
   );

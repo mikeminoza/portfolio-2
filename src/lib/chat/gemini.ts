@@ -36,7 +36,9 @@ function buildContext(ctx: ChatContext) {
   lines.push(`NAME: ${ctx.profile.name}`);
   lines.push(`ROLE: ${ctx.profile.title}`);
   lines.push(`LOCATION: ${ctx.profile.location}`);
+  lines.push(`AVAILABLE FOR WORK: ${ctx.profile.openToWork ? "yes" : "no"}`);
   lines.push(`EMAIL: ${ctx.profile.email}`);
+  if (ctx.profile.resume) lines.push(`RESUME (PDF): ${ctx.profile.resume}`);
   for (const social of ctx.profile.socials) {
     lines.push(`${social.label.toUpperCase()}: ${social.href}`);
   }
@@ -65,14 +67,25 @@ function buildContext(ctx: ChatContext) {
 
   lines.push("", "SKILLS:");
   for (const group of ctx.skills) {
-    lines.push(`- ${group.title}: ${group.items.join(", ")}`);
+    const atWork = group.atWork?.length ? ` (used at work: ${group.atWork.join(", ")})` : "";
+    lines.push(`- ${group.title}: ${group.items.join(", ")}${atWork}`);
   }
 
   lines.push(
     "",
     "EDUCATION:",
-    `- ${ctx.education.degree}${ctx.education.honors ? `, ${ctx.education.honors}` : ""} — ${ctx.education.school}, ${ctx.education.period}`,
+    ...ctx.education.map(
+      ({ degree, honors, school, period }) =>
+        `- ${degree}${honors ? `, ${honors}` : ""} — ${school}, ${period}`,
+    ),
   );
+
+  for (const { heading, paragraphs, rows } of ctx.sections) {
+    lines.push("", `${heading.toUpperCase()}:`, ...paragraphs);
+    for (const { title, aside, text, url } of rows) {
+      lines.push(`- ${[title, aside, text, url].filter(Boolean).join(" — ")}`);
+    }
+  }
 
   return lines.join("\n");
 }

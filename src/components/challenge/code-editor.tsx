@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { EditorView, basicSetup } from "codemirror";
 import { EditorState } from "@codemirror/state";
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { tags as t } from "@lezer/highlight";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
 import type { Language } from "@/lib/challenge/problems";
@@ -24,8 +26,13 @@ const theme = EditorView.theme({
     color: "color-mix(in srgb, var(--muted) 55%, transparent)",
     fontFamily: "var(--font-plex-mono), ui-monospace, monospace",
   },
-  ".cm-activeLine": { backgroundColor: "var(--surface)" },
-  ".cm-activeLineGutter": { backgroundColor: "var(--surface)" },
+  // The modal panel is --surface, so the active line is a tint of the ink.
+  ".cm-activeLine": {
+    backgroundColor: "color-mix(in srgb, var(--foreground) 5%, transparent)",
+  },
+  ".cm-activeLineGutter": {
+    backgroundColor: "color-mix(in srgb, var(--foreground) 5%, transparent)",
+  },
   "&.cm-focused": { outline: "none" },
   ".cm-cursor": { borderLeftColor: "var(--accent)" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": {
@@ -33,6 +40,53 @@ const theme = EditorView.theme({
   },
   ".cm-scroller": { overflow: "auto" },
 });
+
+/**
+ * Syntax colours from the site's `--code-*` tokens, so they follow the theme.
+ * `basicSetup` ships CodeMirror's default style, which is tuned for a light
+ * background and drops to under 2:1 in dark mode; it is only a fallback, so
+ * any highlighter given here replaces it entirely. Tags not listed render in
+ * the editor's text colour.
+ */
+const highlight = HighlightStyle.define([
+  {
+    tag: [
+      t.keyword,
+      t.controlKeyword,
+      t.definitionKeyword,
+      t.moduleKeyword,
+      t.operatorKeyword,
+      t.modifier,
+      t.self,
+    ],
+    color: "var(--code-keyword)",
+  },
+  {
+    tag: [t.string, t.special(t.string), t.regexp, t.escape],
+    color: "var(--code-string)",
+  },
+  {
+    tag: [t.number, t.bool, t.null, t.atom, t.invalid],
+    color: "var(--code-number)",
+  },
+  {
+    tag: [
+      t.function(t.variableName),
+      t.function(t.propertyName),
+      t.function(t.definition(t.variableName)),
+    ],
+    color: "var(--code-function)",
+  },
+  {
+    tag: [t.typeName, t.className, t.namespace, t.meta],
+    color: "var(--code-type)",
+  },
+  {
+    tag: [t.comment, t.lineComment, t.blockComment, t.docComment],
+    color: "var(--code-comment)",
+    fontStyle: "italic",
+  },
+]);
 
 export function CodeEditor({
   value,
@@ -67,6 +121,7 @@ export function CodeEditor({
           basicSetup,
           language === "python" ? python() : javascript(),
           theme,
+          syntaxHighlighting(highlight),
           EditorView.lineWrapping,
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {

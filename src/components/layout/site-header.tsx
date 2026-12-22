@@ -1,90 +1,167 @@
 "use client";
 
-import { useState } from "react";
-import { motion, useScroll, useMotionValueEvent } from "motion/react";
-import { useMotionSafe } from "@/hooks/use-motion-safe";
+import { useRef, useState } from "react";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
 import { Monogram } from "@/components/layout/monogram";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { useActiveSection } from "@/hooks/use-active-section";
+import { useStage } from "@/components/stage/stage-provider";
+import { Icon } from "@/components/ui/icons";
+import { RollingLabel } from "@/components/ui/rolling-label";
+import { useEscapeKey } from "@/hooks/use-escape-key";
+import { ease } from "@/lib/motion";
+import { toneStyle } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 import { Z } from "@/lib/z-layers";
+import styles from "./site-header.module.css";
 
-const links = [
-  { label: "Experience", id: "experience" },
-  { label: "Work", id: "work" },
-  { label: "Stack", id: "skills" },
-  { label: "Contact", id: "contact" },
-];
+export type NavLink = { id: string; label: string };
 
-const ids = links.map((link) => link.id);
+/**
+ * How much room the links need, judged from their text so the server knows it
+ * too: the usual amount, a wide screen, or more than any bar has.
+ */
+function roomFor(links: NavLink[]) {
+  const letters = links.reduce((sum, { label }) => sum + label.length, 0);
+  const rem = links.length * 2 + letters * 0.55 + 27;
+  if (rem <= 56) return undefined;
+  return rem <= 74 ? "wide" : "menu";
+}
 
-export function SiteHeader({ name }: { name: string }) {
+/**
+ * Spans the page at the top, then draws in to a floating bar once the page
+ * moves, so it stays readable over any project colour. Among the projects,
+ * the name gives way to the one on screen and its place in the set.
+ */
+export function SiteHeader({
+  name,
+  links,
+  contactButton,
+}: {
+  name: string;
+  links: NavLink[];
+  contactButton: string;
+}) {
+  const names = name.split(" ");
+  const wordmark = names.length > 2 ? `${names[0]} ${names.at(-1)}` : name;
+
+  const { section, project, projects, direction } = useStage();
   const { scrollY } = useScroll();
-  const [scrolled, setScrolled] = useState(false);
-  const active = useActiveSection(ids);
-  const { safe } = useMotionSafe();
+  const [floating, setFloating] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
 
-  useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 24));
+  useMotionValueEvent(scrollY, "change", (y) => setFloating(y > 24));
+  useEscapeKey(open, () => {
+    setOpen(false);
+    menuButton.current?.focus();
+  });
+
+  const marked = hovered ?? section;
 
   return (
-    <motion.header
-      initial={{ opacity: 0, y: -12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, delay: 0.1 }}
-      className={cn(
-        "fixed inset-x-0 top-0 transition-all duration-300",
-        Z.header,
-        scrolled && "border-b border-border bg-background/80 backdrop-blur-md",
-      )}
+    <header
+      className={cn("pointer-events-none fixed inset-x-0 top-0", styles.header, Z.header)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
     >
-      <nav className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4 md:px-10">
-        <a
-          href="#"
-          aria-label={`${name} — back to top`}
-          className="text-foreground transition-colors hover:text-accent"
-        >
-          <Monogram />
+      <nav
+        aria-label="Main"
+        data-floating={floating || open || undefined}
+        data-links={roomFor(links)}
+        className={styles.bar}
+      >
+        <a href="#home" aria-label={`${name}, back to top`} className={styles.brand}>
+          <Monogram className="h-5 shrink-0" />
+          <span aria-hidden className="min-w-0">
+            <RollingLabel
+              id={project?.slug ?? "name"}
+              direction={direction}
+              className="items-center gap-2"
+            >
+              {project ? (
+                <>
+                  <span className="swatch" style={toneStyle(project.color)} />
+                  {project.title}
+                  <span className={styles.count}>
+                    {projects.indexOf(project) + 1} of {projects.length}
+                  </span>
+                </>
+              ) : (
+                wordmark
+              )}
+            </RollingLabel>
+          </span>
         </a>
 
-        <div className="flex items-center gap-4 md:gap-6">
-          <ul className="hidden items-center gap-5 sm:flex md:gap-7">
-            {links.map((link) => {
-              const isActive = active === link.id;
+        <ul className={styles.links} onPointerLeave={() => setHovered(null)}>
+          {links.map(({ id, label }) => (
+            <li key={id}>
+              <a
+                href={`#${id}`}
+                aria-current={section === id ? "location" : undefined}
+                onPointerEnter={() => setHovered(id)}
+                className={styles.link}
+              >
+                {marked === id && (
+                  <motion.span
+                    layoutId="nav-marker"
+                    className={styles.marker}
+                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                  />
+                )}
+                <span className="relative">{label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
 
-              return (
-                <li key={link.id}>
+        <div className={styles.actions}>
+          <ThemeToggle />
+          <a href="#contact" className={styles.talk}>
+            {contactButton}
+          </a>
+          <button
+            ref={menuButton}
+            type="button"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="menu"
+            onClick={() => setOpen(!open)}
+            className={styles.menuButton}
+          >
+            <span className={styles.lines} data-open={open || undefined} />
+          </button>
+        </div>
+
+        <AnimatePresence>
+          {open && (
+            <motion.ul
+              id="menu"
+              data-lenis-prevent
+              initial={{ opacity: 0, y: -12, clipPath: "inset(0 0 100% 0 round 1.5rem)" }}
+              animate={{ opacity: 1, y: 0, clipPath: "inset(0 0 0% 0 round 1.5rem)" }}
+              exit={{ opacity: 0, y: -12, clipPath: "inset(0 0 100% 0 round 1.5rem)" }}
+              transition={{ duration: 0.35, ease }}
+              className={styles.menu}
+            >
+              {[...links, { id: "contact", label: contactButton }].map(({ id, label }) => (
+                <li key={id}>
                   <a
-                    href={`#${link.id}`}
-                    aria-current={isActive ? "true" : undefined}
-                    className={cn(
-                      "label relative block py-1 transition-colors",
-                      isActive
-                        ? "text-accent"
-                        : "text-muted hover:text-foreground",
-                    )}
+                    href={`#${id}`}
+                    aria-current={section === id ? "location" : undefined}
+                    onClick={() => setOpen(false)}
                   >
-                    {link.label}
-                    {/* Marker slides between links rather than a pill sliding
-                        behind them — an underline suits the rules elsewhere. */}
-                    {isActive && (
-                      <motion.span
-                        layoutId={safe("nav-marker")}
-                        className="absolute -bottom-0.5 left-0 h-px w-full bg-accent"
-                        transition={{
-                          type: "spring",
-                          stiffness: 380,
-                          damping: 32,
-                        }}
-                      />
-                    )}
+                    {label}
+                    <Icon name="arrow" />
                   </a>
                 </li>
-              );
-            })}
-          </ul>
-          <ThemeToggle />
-        </div>
+              ))}
+            </motion.ul>
+          )}
+        </AnimatePresence>
       </nav>
-    </motion.header>
+    </header>
   );
 }

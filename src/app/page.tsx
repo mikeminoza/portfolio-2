@@ -1,40 +1,37 @@
+import { Fragment, type ReactNode } from "react";
 import { FloatingDock } from "@/components/dock/floating-dock";
-import { Hero } from "@/components/sections/hero";
-import { Experience } from "@/components/sections/experience";
-import { Marquee } from "@/components/motion/marquee";
-import { ProjectsSection } from "@/components/projects/projects-section";
-import { ScrollProgress } from "@/components/motion/scroll-progress";
-import { Skills } from "@/components/sections/skills";
-import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
+import { PanelsProvider } from "@/components/panels/panels-provider";
+import { ProjectsSection } from "@/components/projects/projects-section";
+import { About } from "@/components/sections/about";
+import { Experience } from "@/components/sections/experience";
+import { Hero } from "@/components/sections/hero";
+import { TextSection } from "@/components/sections/text-section";
+import { Tools } from "@/components/sections/tools";
+import { TryIt } from "@/components/sections/try-it";
+import { StageProvider } from "@/components/stage/stage-provider";
 import {
   getEducation,
   getExperience,
+  getHomepage,
   getProfile,
   getProjects,
   getSkills,
+  type SectionKey,
 } from "@/lib/content";
 import { buildStructuredData, metaDescription } from "@/lib/seo";
-
-/** Groups worth putting on the banner — tools and practices read as filler. */
-const MARQUEE_GROUPS = ["Languages", "Frameworks & libraries", "Database & backend"];
+import { buildToolGroups, stackLogos } from "@/lib/tools";
 
 export default async function Home() {
-  const [profile, experience, projects, skills, education] = await Promise.all([
+  const [homepage, profile, experience, projects, skills, education] = await Promise.all([
+    getHomepage(),
     getProfile(),
     getExperience(),
     getProjects(),
     getSkills(),
     getEducation(),
   ]);
-
-  const marqueeItems = [
-    ...new Set(
-      skills
-        .filter((group) => MARQUEE_GROUPS.includes(group.title))
-        .flatMap((group) => group.items),
-    ),
-  ];
 
   const structuredData = buildStructuredData({
     profile,
@@ -45,6 +42,32 @@ export default async function Home() {
     description: metaDescription(profile),
   });
 
+  const { sections, questions } = homepage;
+  const featured = projects.filter((project) => project.featured);
+
+  /** The sections with a design of their own. Studio decides which, and in what order. */
+  const draw: Record<SectionKey, (heading: string) => ReactNode> = {
+    work: (heading) => (
+      <ProjectsSection
+        projects={projects}
+        heading={heading}
+        moreHeading={homepage.moreHeading}
+        logos={stackLogos(projects, skills)}
+      />
+    ),
+    about: (heading) => <About heading={heading} about={profile.about} />,
+    tools: (heading) => (
+      <Tools
+        heading={heading}
+        groups={buildToolGroups(skills, projects, experience, homepage.otherToolsHeading)}
+      />
+    ),
+    experience: (heading) => (
+      <Experience heading={heading} roles={experience} education={education} projects={projects} />
+    ),
+    ask: (heading) => <TryIt heading={heading} words={homepage} />,
+  };
+
   return (
     <>
       {/*
@@ -54,21 +77,43 @@ export default async function Home() {
       */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
       />
-      <ScrollProgress />
-      <SiteHeader name={profile.name} />
-      <main>
-        <Hero profile={profile} />
-        {marqueeItems.length > 0 && <Marquee items={marqueeItems} />}
-        <Experience roles={experience} />
-        <ProjectsSection projects={projects} />
-        <Skills groups={skills} education={education} />
-      </main>
-      <SiteFooter profile={profile} />
-      <FloatingDock
-        context={{ profile, roles: experience, projects, skills, education }}
-      />
+      <PanelsProvider>
+        <StageProvider projects={featured.map(({ slug, title, color }) => ({ slug, title, color }))}>
+          <SiteHeader
+            name={profile.name}
+            links={sections.map((section) => ({
+              id: section.key === "text" ? section.id : section.key,
+              label: section.heading,
+            }))}
+            contactButton={homepage.contactButton}
+          />
+          <main>
+            <Hero profile={profile} headline={homepage.headline} projects={featured} />
+            {sections.map((section) =>
+              section.key === "text" ? (
+                <TextSection key={section.id} section={section} />
+              ) : (
+                <Fragment key={section.key}>{draw[section.key](section.heading)}</Fragment>
+              ),
+            )}
+          </main>
+          <SiteFooter profile={profile} heading={homepage.contactHeading} projects={featured} />
+          <FloatingDock
+            context={{
+              profile,
+              roles: experience,
+              projects,
+              skills,
+              education,
+              sections: sections.filter((section) => section.key === "text"),
+              questions,
+            }}
+            greeting={homepage.greeting}
+          />
+        </StageProvider>
+      </PanelsProvider>
     </>
   );
 }

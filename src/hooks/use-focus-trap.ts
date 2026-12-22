@@ -25,6 +25,7 @@ export function useFocusTrap(
   useEffect(() => {
     if (!active) return;
 
+    const opener = document.activeElement;
     container.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -46,6 +47,11 @@ export function useFocusTrap(
     };
 
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
+    };
   }, [active, container]);
 }

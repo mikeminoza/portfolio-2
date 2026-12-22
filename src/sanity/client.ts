@@ -1,6 +1,5 @@
 import { createClient, type SanityClient } from "next-sanity";
-import imageUrlBuilder from "@sanity/image-url";
-import type { SanityImageSource } from "@sanity/image-url";
+import { createImageUrlBuilder, type SanityImageSource } from "@sanity/image-url";
 import { apiVersion, dataset, isSanityConfigured, projectId } from "./env";
 
 /**
@@ -20,13 +19,13 @@ export function getClient(): SanityClient {
   return cachedClient;
 }
 
-let cachedBuilder: ReturnType<typeof imageUrlBuilder> | undefined;
+let cachedBuilder: ReturnType<typeof createImageUrlBuilder> | undefined;
 
 /**
  * Build a CDN URL for a Sanity image. Respects the hotspot set in the Studio,
  * so crops stay sensible at any aspect ratio.
  */
 export function urlFor(source: SanityImageSource) {
-  cachedBuilder ??= imageUrlBuilder({ projectId, dataset });
+  cachedBuilder ??= createImageUrlBuilder({ projectId, dataset });
   return cachedBuilder.image(source).auto("format").fit("crop");
 }

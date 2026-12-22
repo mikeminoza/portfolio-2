@@ -1,52 +1,65 @@
-import { Reveal } from "@/components/motion/reveal";
-import { SectionHeading } from "@/components/layout/section-heading";
-import { InlineLink } from "@/components/ui/inline-link";
-import type { Profile } from "@/lib/content";
+import { Monogram } from "@/components/layout/monogram";
+import { ResumeButton } from "@/components/resume/resume-button";
+import { Icon } from "@/components/ui/icons";
+import type { Profile, Project } from "@/lib/content";
+import { toneStyle } from "@/lib/tones";
+import styles from "./site-footer.module.css";
 
-export function SiteFooter({ profile }: { profile: Profile }) {
+/** The opening's colour bars come back up as the page runs out. */
+export function SiteFooter({
+  profile,
+  heading,
+  projects,
+}: {
+  profile: Profile;
+  heading: string;
+  projects: Project[];
+}) {
+  const socials = profile.socials.filter(({ href }) => !href.startsWith("mailto:"));
+
   return (
-    <footer
-      id="contact"
-      className="mx-auto max-w-5xl scroll-mt-24 px-6 py-20 md:px-10 md:py-28"
-    >
-      <SectionHeading index={4} meta={profile.location}>
-        Contact
-      </SectionHeading>
-
-      <Reveal>
-        <h3 className="max-w-2xl text-balance text-[clamp(2rem,5.5vw,3.75rem)] font-semibold leading-[1.02]">
-          Open to new opportunities.
-        </h3>
-
-        <InlineLink
+    <footer id="contact" data-section className={styles.footer}>
+      <div className="wrap-page">
+        <h2 className="-ml-[0.05em] text-balance text-[clamp(3.75rem,13vw,13.5rem)] leading-[0.92] font-medium tracking-[-0.06em]">
+          {heading}
+        </h2>
+        <a
           href={`mailto:${profile.email}`}
-          arrow="right"
-          size="lg"
-          className="mt-10"
+          className="text-link mt-8 max-w-full text-[clamp(1.15rem,2.7vw,2.5rem)] tracking-[-0.035em]"
         >
-          {profile.email}
-        </InlineLink>
-
-        <div className="mt-20 flex flex-wrap items-center justify-between gap-6 border-t border-border pt-6">
-          <p className="label text-muted/70">
+          <span className="min-w-0 [overflow-wrap:anywhere]">{profile.email}</span>
+          <Icon name="upRight" className="size-[0.8em]" />
+        </a>
+        <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-2 pb-12 md:mt-14 md:pb-16">
+          {profile.resume && (
+            <ResumeButton url={profile.resume} name={profile.name} className="text-link py-2">
+              Résumé
+            </ResumeButton>
+          )}
+          {socials.map(({ label, href }) => (
+            <a key={href} href={href} target="_blank" rel="noreferrer" className="text-link py-2">
+              {label}
+            </a>
+          ))}
+          <a href="#home" className="text-link py-2">
+            Back to top
+          </a>
+          <p className="flex items-center gap-3 text-muted md:ml-auto">
+            <Monogram className="h-4" />
             &copy; {new Date().getFullYear()} {profile.name}
           </p>
-          <ul className="flex flex-wrap gap-6">
-            {profile.socials.map((social) => (
-              <li key={social.label}>
-                <a
-                  href={social.href}
-                  className="label text-muted transition-colors hover:text-accent"
-                  target={social.href.startsWith("http") ? "_blank" : undefined}
-                  rel={social.href.startsWith("http") ? "noreferrer" : undefined}
-                >
-                  {social.label}
-                </a>
-              </li>
-            ))}
-          </ul>
         </div>
-      </Reveal>
+      </div>
+
+      <div aria-hidden className={styles.bars}>
+        {projects.map(({ slug, color }, index) => (
+          <span
+            key={slug}
+            className="tone"
+            style={{ ...toneStyle(color), "--n": index } as React.CSSProperties}
+          />
+        ))}
+      </div>
     </footer>
   );
 }

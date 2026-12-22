@@ -19,9 +19,9 @@ function prettyUrl(url: string) {
   }
 }
 
-/** Turn bare URLs in an answer into real links. */
+/** Turn bare URLs in an answer into real links, without the sentence's punctuation. */
 function linkify(text: string) {
-  return text.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
+  return text.split(/(https?:\/\/\S*[^\s.,;:!?)"”’])/g).map((part, i) =>
     /^https?:\/\//.test(part) ? (
       <a
         key={i}
@@ -51,10 +51,10 @@ export function ChatBubble({
     <div className={cn("flex flex-col gap-2", fromVisitor && "items-end")}>
       <div
         className={cn(
-          "max-w-[85%] border px-3 py-2 text-sm leading-relaxed",
+          "max-w-[88%] rounded-2xl px-4 py-2.5 text-[0.9375rem] leading-relaxed",
           fromVisitor
-            ? "border-accent/40 bg-surface text-foreground"
-            : "border-border text-muted",
+            ? "rounded-br-md bg-foreground text-background [&_a]:text-background"
+            : "rounded-bl-md bg-surface text-foreground",
         )}
       >
         {message.text.split("\n\n").map((paragraph, i) => (

@@ -3,6 +3,7 @@ import "server-only";
 import {
   getEducation,
   getExperience,
+  getHomepage,
   getProfile,
   getProjects,
   getSkills,
@@ -17,7 +18,8 @@ import type { ChatContext } from "@/lib/chat/engine";
  * things about him that aren't true.
  */
 export async function buildContext(): Promise<ChatContext> {
-  const [profile, roles, projects, skills, education] = await Promise.all([
+  const [homepage, profile, roles, projects, skills, education] = await Promise.all([
+    getHomepage(),
     getProfile(),
     getExperience(),
     getProjects(),
@@ -25,5 +27,13 @@ export async function buildContext(): Promise<ChatContext> {
     getEducation(),
   ]);
 
-  return { profile, roles, projects, skills, education };
+  return {
+    profile,
+    roles,
+    projects,
+    skills,
+    education,
+    sections: homepage.sections.filter((section) => section.key === "text"),
+    questions: homepage.questions,
+  };
 }

@@ -1,0 +1,34 @@
+/*
+ * The lines share one grid cell instead of being positioned, so the window
+ * always crops them. The mask softens the edges they pass; at rest the text
+ * sits clear of it. The padding reaches into the free space on the right, so
+ * a longer name shows whole while the width catches up.
+ */
+.window {
+  --reach: 1.25rem;
+  display: grid;
+  box-sizing: content-box;
+  max-width: 100%;
+  margin-inline-end: calc(-1 * var(--reach));
+  padding-inline-end: var(--reach);
+  overflow: clip;
+  line-height: 1.75rem;
+  mask-image: linear-gradient(transparent, #000 4px calc(100% - 4px), transparent);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: width 0.35s var(--glide);
+  }
+}
+
+/* Let a longer name leave before closing in on the shorter one. */
+.window[data-shrinking] {
+  transition-duration: 0.5s;
+  transition-delay: 0.12s;
+}
+
+.line {
+  grid-area: 1 / 1;
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+}

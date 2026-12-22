@@ -1,0 +1,257 @@
+.more {
+  padding-block: clamp(5.5rem, 10vw, 9rem) 0;
+}
+
+.heading {
+  margin-bottom: clamp(2rem, 4vw, 3.5rem);
+  padding-inline: var(--edge);
+}
+
+/* Page colours at rest; the project's own once it fills the row. */
+.row {
+  --fill: var(--background);
+  --ink: var(--foreground);
+  --name: clamp(1.5rem, 2.3vw, 2.25rem);
+  --pad: clamp(1.25rem, 1.9vw, 1.75rem);
+  --square: calc(var(--name) * 0.56);
+  --drop: calc(var(--pad) + (var(--name) * 1.15 - var(--square)) / 2);
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 0.9rem 2rem;
+  padding: var(--pad) var(--edge);
+  border-top: 1px solid var(--border);
+  color: var(--ink);
+  scroll-margin-top: 6rem;
+  transition: color 0.3s;
+
+  /* The square's own colour, waiting behind it. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1px 0 0;
+    z-index: -1;
+    background: var(--tone);
+    clip-path: inset(
+      calc(var(--drop) + 2px) calc(100% - var(--edge) - var(--square) + 1px)
+        calc(100% - var(--drop) - var(--square)) calc(var(--edge) + 1px) round 2px
+    );
+  }
+
+  &:where(:global(.dark) *)::before {
+    background: var(--tone-dark, var(--tone));
+  }
+
+  @media (width >= 60rem) {
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.5fr) 13rem;
+    align-items: start;
+  }
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: var(--name);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.square {
+  width: var(--square);
+  height: var(--square);
+  align-self: start;
+  margin-top: calc((var(--name) * 1.15 - var(--square)) / 2);
+  transition: box-shadow 0.3s;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.7rem;
+}
+
+.caption {
+  max-width: 38rem;
+  text-wrap: pretty;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin-top: 0.7rem;
+  font-size: 0.9375rem;
+
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  & a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding-inline: 1.1rem;
+    border: 1.5px solid var(--ink);
+    border-radius: 99px;
+    font-weight: 500;
+    /* Clear of the header and the assistant when tabbed to. */
+    scroll-margin-block: 6rem;
+  }
+
+  /* The first link answers for the whole row, the second sits above it. */
+  & a:first-child::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  & a:nth-child(2) {
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (width >= 60rem) {
+    justify-content: end;
+  }
+}
+
+.row a:focus-visible {
+  outline-color: var(--ink);
+}
+
+/* Only rows that lead somewhere respond, and only to a real pointer or a key. */
+@media (hover: hover) {
+  .row[data-link]:hover {
+    --fill: var(--tone);
+    --ink: var(--tone-ink);
+
+    &::before {
+      clip-path: inset(0);
+    }
+
+    & .square {
+      box-shadow: none;
+    }
+
+    &:where(:global(.dark) *) {
+      --fill: var(--tone-dark, var(--tone));
+    }
+  }
+
+  .row[data-link] .links a:hover {
+    background: var(--ink);
+    color: var(--fill);
+  }
+}
+
+.row[data-link]:has(:focus-visible) {
+  --fill: var(--tone);
+  --ink: var(--tone-ink);
+
+  &::before {
+    clip-path: inset(0);
+  }
+
+  & .square {
+    box-shadow: none;
+  }
+
+  &:where(:global(.dark) *) {
+    --fill: var(--tone-dark, var(--tone));
+  }
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 4.5rem;
+  padding-inline: var(--edge);
+  border-block: 1px solid var(--border);
+  font-size: 1.125rem;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+  transition: background-color 0.25s;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    background: var(--surface);
+  }
+
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+}
+
+.plus {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.opened,
+.fold[open] .closed {
+  display: none;
+}
+
+.fold[open] .opened {
+  display: inline;
+}
+
+.fold[open] .plus {
+  rotate: 45deg;
+}
+
+.fold .row:first-child {
+  border-top: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .row::before {
+    transition: clip-path 0.55s var(--glide);
+  }
+
+  .plus {
+    transition: rotate 0.4s var(--glide);
+  }
+
+  /* Browsers without these open it at once. */
+  .fold {
+    interpolate-size: allow-keywords;
+
+    &::details-content {
+      height: 0;
+      overflow: clip;
+      transition:
+        height 0.6s var(--glide),
+        content-visibility 0.6s allow-discrete;
+    }
+
+    &[open]::details-content {
+      height: auto;
+    }
+
+    &[data-instant]::details-content {
+      transition: none;
+    }
+  }
+}

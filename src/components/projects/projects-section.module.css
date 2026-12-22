@@ -1,0 +1,245 @@
+.panels {
+  position: relative;
+}
+
+.panel {
+  position: relative;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 5.5rem 0 0 var(--edge);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.75rem 2rem;
+  padding-right: var(--edge);
+}
+
+.title {
+  margin-left: -0.05em;
+  overflow: clip;
+  padding-bottom: 0.12em;
+  font-size: clamp(3.25rem, 10vw, 10.5rem);
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+
+  & > span {
+    display: block;
+  }
+}
+
+.words {
+  max-width: 34rem;
+  padding-right: var(--edge);
+  font-size: clamp(1.0625rem, 1.3vw, 1.3125rem);
+  line-height: 1.45;
+  letter-spacing: -0.012em;
+}
+
+.facts {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 1.5rem;
+  font-size: 1rem;
+
+  & > div {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr;
+  }
+
+  & dt {
+    opacity: 0.85;
+  }
+}
+
+.stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.6rem;
+
+  & a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.875rem;
+    padding-inline: 1.25rem;
+    border: 1.5px solid var(--ink);
+    border-radius: 99px;
+    font-size: 1rem;
+    font-weight: 500;
+    transition: scale 0.3s var(--glide);
+
+    &:first-child {
+      background: var(--ink);
+      color: var(--fill);
+    }
+
+    &:hover {
+      scale: 1.04;
+    }
+
+    &:active {
+      scale: 0.98;
+    }
+  }
+}
+
+.shot {
+  margin-top: 0.75rem;
+  overflow: hidden;
+  border-radius: 14px 0 0 0;
+  box-shadow:
+    0 0 60px rgb(0 0 0 / 0.14),
+    0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
+
+  & img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1.45;
+    object-fit: cover;
+    object-position: top left;
+  }
+}
+
+.features {
+  padding: 0 var(--edge) 2.5rem 0;
+
+  & li {
+    padding-block: 0.24em;
+    border-top: 1.5px solid color-mix(in srgb, var(--ink) 25%, transparent);
+    font-size: clamp(1.5rem, 3.3vw, 3.4rem);
+    font-weight: 500;
+    line-height: 1.14;
+    letter-spacing: -0.045em;
+  }
+}
+
+/*
+ * Stacked panels need room for a whole project on one screen. A short or
+ * narrow window gets the plain column, where nothing can be cut off.
+ */
+@media (width >= 60rem) and (height >= 40rem) {
+  .panel {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+  }
+
+  .sheet {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(18rem, 0.8fr) minmax(0, 1.6fr);
+    gap: 0 clamp(2rem, 5vw, 6rem);
+    height: 100%;
+    padding-top: clamp(5.25rem, 12svh, 7.5rem);
+    transform-origin: 50% 0;
+  }
+
+  .head {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .title {
+    font-size: min(10vw, 20svh, 10.5rem);
+  }
+
+  .words {
+    align-self: end;
+    padding: 0 0 clamp(1.5rem, 5svh, 3.5rem);
+  }
+
+  .shot {
+    align-self: end;
+    height: calc(100% - clamp(1rem, 3svh, 2.25rem));
+
+    & img {
+      height: 100%;
+      aspect-ratio: auto;
+    }
+  }
+
+  .features {
+    align-self: end;
+    padding-bottom: clamp(1.5rem, 5svh, 3.5rem);
+  }
+}
+
+/*
+ * Movement tied to scroll position. `--own` is this panel's timeline and
+ * `--next` the following one's, both shared through `timeline-scope`.
+ */
+@media (prefers-reduced-motion: no-preference) and (width >= 60rem) and (height >= 40rem) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .panel {
+      view-timeline: var(--own) block;
+    }
+
+    .sheet {
+      animation: settle linear both;
+      animation-timeline: var(--next);
+      animation-range: entry 0% entry 100%;
+    }
+
+    /* Nothing slides over the last one. */
+    .panel[data-last] .sheet {
+      animation: none;
+    }
+
+    .title > span {
+      animation: title-up linear both;
+      animation-timeline: var(--own);
+      animation-range: entry 35% entry 85%;
+    }
+
+    .shot,
+    .features {
+      animation: shot-up linear both;
+      animation-timeline: var(--own);
+      animation-range: entry 20% entry 100%;
+    }
+  }
+}
+
+@keyframes settle {
+  to {
+    scale: 0.93;
+    translate: 0 1.5rem;
+    border-radius: 28px;
+  }
+}
+
+@keyframes title-up {
+  from {
+    translate: 0 70%;
+  }
+}
+
+@keyframes shot-up {
+  from {
+    translate: 0 9rem;
+  }
+}

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Mono } from "next/font/google";
+import { Host_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Providers } from "@/components/layout/providers";
@@ -8,23 +8,20 @@ import { metaDescription } from "@/lib/seo";
 import { brand, siteUrlObject } from "@/lib/site";
 import "./globals.css";
 
-/** Tight grotesk for display and prose. */
-const archivo = Archivo({
-  variable: "--font-archivo",
+/** Display and interface type. Weight axis only. */
+const hostGrotesk = Host_Grotesk({
+  variable: "--font-host-grotesk",
   subsets: ["latin"],
   display: "swap",
 });
 
-/** Carries every piece of structure: labels, numbers, dates, metadata. */
+/** Technical labels, code and test output. */
 const plexMono = IBM_Plex_Mono({
   variable: "--font-plex-mono",
   subsets: ["latin"],
   weight: ["400", "500"],
   display: "swap",
 });
-
-/** Groups that describe capability. Tools and practices aren't search terms. */
-const KEYWORD_GROUPS = ["Languages", "Frameworks & libraries", "Database & backend"];
 
 /**
  * Metadata is derived from the CMS rather than hard-coded, so editing the
@@ -43,9 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const keywords = [
     profile.name,
     profile.title,
-    ...skills
-      .filter((group) => KEYWORD_GROUPS.includes(group.title))
-      .flatMap((group) => group.items),
+    ...skills.flatMap((group) => group.items),
   ];
 
   return {
@@ -110,7 +105,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${archivo.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${hostGrotesk.variable} ${plexMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <Providers>{children}</Providers>
@@ -120,8 +115,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           as-is. Both only report on Vercel — a no-op locally, and each has to
           be enabled separately in the project dashboard.
         */}
-        <Analytics />
-        <SpeedInsights />
+        {process.env.VERCEL && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
       </body>
     </html>
   );

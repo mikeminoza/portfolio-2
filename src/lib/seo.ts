@@ -39,7 +39,7 @@ const WEBSITE_ID = absoluteUrl("/#website");
 const PAGE_ID = absoluteUrl("/#webpage");
 
 /** Next serves the generated card here; `primaryImageOfPage` wants it absolute. */
-const OG_IMAGE = absoluteUrl("/opengraph-image");
+const OG_IMAGE = absoluteUrl("/opengraph-image/card");
 
 /**
  * "Cebu City, Philippines" -> a PostalAddress. Anything that doesn't split
@@ -83,12 +83,12 @@ function toCurrentEmployer(roles: Role[]) {
   };
 }
 
-function toAlumniOf(education: Education) {
+function toAlumniOf(education: Education[]) {
   return {
-    alumniOf: {
+    alumniOf: education.map(({ school }) => ({
       "@type": "EducationalOrganization",
-      name: education.school,
-    },
+      name: school,
+    })),
   };
 }
 
@@ -148,7 +148,7 @@ export function buildStructuredData({
   roles: Role[];
   projects: Project[];
   skills: SkillGroup[];
-  education: Education;
+  education: Education[];
   description: string;
 }) {
   const person = {

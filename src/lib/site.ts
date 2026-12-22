@@ -33,17 +33,10 @@ export const siteUrlObject = new URL(siteUrl);
 export const absoluteUrl = (path = "/"): string =>
   new URL(path, siteUrl).toString();
 
-/**
- * Ground colour of the brand mark, shared by the OG image, the app icons and
- * the manifest. Kept here rather than read from `globals.css` because none of
- * those render through the browser's CSS pipeline.
- */
+/** Palette shared by the metadata, social preview and app icons. */
 export const brand = {
-  background: "#0b0f10",
-  foreground: "#e8edee",
-  muted: "#8a959a",
-  border: "#212829",
-  accent: "#22d3ee",
-  /** The light theme's ground, for the light-scheme `theme-color`. */
-  backgroundLight: "#f7f8f8",
+  background: "#131217",
+  foreground: "#f4f2f8",
+  backgroundLight: "#ffffff",
+  mutedLight: "#5d5b66",
 } as const;

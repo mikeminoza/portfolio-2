@@ -3,9 +3,10 @@ import { cn } from "@/lib/utils";
 type ActionVariant = "solid" | "outline";
 
 const VARIANTS: Record<ActionVariant, string> = {
-  solid: "bg-foreground text-background",
+  solid:
+    "bg-foreground text-background hover:bg-foreground/85",
   outline:
-    "border border-border text-muted transition-colors hover:border-accent hover:text-accent",
+    "border-2 border-foreground/15 bg-surface text-foreground hover:border-accent hover:text-accent",
 };
 
 type CommonProps = {
@@ -29,7 +30,8 @@ type ActionButtonProps = CommonProps & {
   disabled?: boolean;
 };
 
-const BASE = "group label inline-flex items-center gap-3 px-6 py-3.5";
+const BASE =
+  "group inline-flex items-center gap-2.5 rounded-full px-6 py-3 text-[0.9375rem] font-semibold transition-[background-color,border-color,color,scale] duration-200 active:scale-[0.97]";
 
 function Arrow({ kind }: { kind: Exclude<CommonProps["arrow"], "none"> }) {
   return (

@@ -2,33 +2,40 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/*
- * Technical-editorial palette: cool near-neutral greys, near-black ink, and a
- * single teal signal colour used sparingly — instrumentation rather than
- * marketing. Hex rather than oklch so the values stay exactly as specified.
- *
- * Accent lands on 11px text (section numbers, company names, project links),
- * so both accents are chosen to clear WCAG AA against the ground and the
- * surface, not just the ground.
- */
 :root {
-  --background: #f7f8f8;
-  --foreground: #0e1214;
-  --muted: #5c666b;
-  --border: #dde2e3;
-  /* 5.56:1 on ground, 5.25:1 on surface. */
-  --accent: #0b6e7f;
-  --surface: #eff2f2;
+  --background: #ffffff;
+  --surface: #f6f5f9;
+  --foreground: #16151a;
+  --muted: #5d5b66;
+  --border: #e1dfe7;
+  --accent: var(--foreground);
+
+  /* Page margin, shared by the header, bars, panels and sections. */
+  --edge: clamp(1.25rem, 3.4vw, 3.5rem);
+  --glide: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Syntax colours for the challenge editor; each clears 4.5:1 on --surface. */
+  --code-keyword: #2b45f2;
+  --code-string: #0a7350;
+  --code-number: #b0215c;
+  --code-function: #8a4a00;
+  --code-type: #6a35c9;
+  --code-comment: #555b7a;
 }
 
 .dark {
-  --background: #0b0f10;
-  --foreground: #e8edee;
-  --muted: #8a959a;
-  --border: #212829;
-  /* 10.66:1 on ground, 9.91:1 on surface. */
-  --accent: #22d3ee;
-  --surface: #131819;
+  --background: #131217;
+  --surface: #1d1b23;
+  --foreground: #f4f2f8;
+  --muted: #aca8b7;
+  --border: #322f3b;
+
+  --code-keyword: #8c9bff;
+  --code-string: #5fe0ae;
+  --code-number: #ff8fc5;
+  --code-function: #ffd166;
+  --code-type: #c9a8ff;
+  --code-comment: #a3a8c7;
 }
 
 @theme inline {
@@ -38,13 +45,17 @@
   --color-border: var(--border);
   --color-accent: var(--accent);
   --color-surface: var(--surface);
-  --font-sans: var(--font-archivo);
+  --font-sans: var(--font-host-grotesk);
   --font-mono: var(--font-plex-mono);
 }
 
 @layer base {
   * {
     border-color: var(--border);
+  }
+
+  button:enabled {
+    cursor: pointer;
   }
 
   body {
@@ -54,12 +65,16 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Headings are set tight; structure is set loose. That contrast is the
-     whole idea, so it lives here rather than being repeated per component. */
   h1,
   h2,
   h3 {
     letter-spacing: -0.02em;
+  }
+
+  /* One focus ring everywhere; it follows each element's own radius. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
   }
 
   ::selection {
@@ -68,26 +83,104 @@
   }
 }
 
+/* Full width, inset by the shared page margin. */
+@utility wrap-page {
+  padding-inline: var(--edge);
+}
+
+@utility page-section {
+  padding-block: clamp(5.5rem, 10vw, 9rem);
+}
+
+/* Heading on the left, content on the right; one column on small screens. */
+@utility split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 2rem clamp(2rem, 6vw, 7rem);
+
+  @media (width >= 64rem) {
+    grid-template-columns: minmax(14rem, 1fr) minmax(0, 2.4fr);
+  }
+}
+
+@utility section-heading {
+  font-size: clamp(2.25rem, 4.6vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-weight: 500;
+}
+
+/*
+ * A project's colour as fill and text. `toneStyle()` in lib/tones.ts sets the
+ * variables; `--fill` and `--ink` are what components read.
+ */
+@utility tone {
+  --fill: var(--tone);
+  --ink: var(--tone-ink);
+  background: var(--fill);
+  color: var(--ink);
+
+  & :focus-visible {
+    outline-color: var(--ink);
+  }
+
+  &:where(.dark *) {
+    --fill: var(--tone-dark, var(--tone));
+  }
+}
+
+/* The small square that stands for a project wherever it is mentioned. */
+@utility swatch {
+  --fill: var(--tone);
+  display: inline-block;
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 0.14em;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 22%, transparent);
+
+  &:where(.dark *) {
+    --fill: var(--tone-dark, var(--tone));
+  }
+}
+
+@utility text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color 0.25s;
+
+  & svg {
+    transition: transform 0.35s var(--glide);
+  }
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:hover svg {
+      transform: translate(2px, -2px);
+    }
+  }
+}
+
+/*
+ * Small structural text: dates, roles, captions. Sentence case and set in
+ * the body face; hierarchy comes from size and colour, not tracked capitals.
+ */
 @utility label {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.6875rem;
-  line-height: 1.2;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-}
-
-@utility rule {
-  height: 1px;
-  width: 100%;
-  background: var(--border);
-}
-
-/* Faint engineering grid. Sits behind the hero only. */
-@utility grid-paper {
-  background-image:
-    linear-gradient(to right, var(--border) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
-  background-size: 72px 72px;
+  font-family: var(--font-host-grotesk), system-ui, sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 /*
@@ -113,6 +206,69 @@
 
   &::-webkit-scrollbar-thumb:hover {
     background: var(--muted);
+  }
+}
+
+/*
+ * Theme switch: the new theme opens as a circle from the button. The toggle
+ * sets the origin and radius, and only for its own transition.
+ */
+html[data-theme-switch] {
+  &::view-transition-old(root),
+  &::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  &::view-transition-new(root) {
+    animation: theme-open 0.7s cubic-bezier(0.5, 0, 0.1, 1) both;
+  }
+}
+
+@keyframes theme-open {
+  from {
+    clip-path: circle(0 at var(--switch-x) var(--switch-y));
+  }
+  to {
+    clip-path: circle(var(--switch-r) at var(--switch-x) var(--switch-y));
+  }
+}
+
+/*
+ * Scroll-driven entrances. Content is laid out finished; only browsers with
+ * full support, and visitors who haven't asked for less motion, see it arrive.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    [data-reveal] {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+
+    /* Words light up in reading order; --at is each word's place in the scroll. */
+    [data-statement] {
+      view-timeline: --statement block;
+    }
+
+    [data-word] {
+      animation: light-up linear both;
+      animation-timeline: --statement;
+      animation-range: cover var(--at) cover calc(var(--at) + 9%);
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 2.5rem;
+  }
+}
+
+@keyframes light-up {
+  from {
+    opacity: 0.22;
   }
 }
 

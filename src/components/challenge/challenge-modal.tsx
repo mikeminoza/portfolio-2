@@ -8,7 +8,6 @@ import { ActionButton } from "@/components/ui/action";
 import { Tag } from "@/components/ui/tag";
 import { useEscapeKey } from "@/hooks/use-escape-key";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
-import { useMotionSafe } from "@/hooks/use-motion-safe";
 import { useScrollLock } from "@/hooks/use-scroll-lock";
 import { fetchProblem } from "@/lib/challenge/client";
 import {
@@ -70,8 +69,6 @@ export function ChallengeModal({
   const [editorKey, setEditorKey] = useState(0);
   const pythonUsed = useRef(false);
   const panelRef = useRef<HTMLDivElement>(null);
-
-  const { safe } = useMotionSafe();
 
   useScrollLock(open);
   useEscapeKey(open, onClose);
@@ -153,9 +150,9 @@ export function ChallengeModal({
           <motion.div
             aria-hidden
             onClick={onClose}
-            initial={safe({ opacity: 0 })}
-            animate={safe({ opacity: 1 })}
-            exit={safe({ opacity: 0 })}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             className="absolute inset-0 bg-background/80 backdrop-blur-sm"
           />
@@ -165,28 +162,26 @@ export function ChallengeModal({
             role="dialog"
             aria-modal="true"
             aria-label="Coding challenge"
-            initial={safe({ opacity: 0, y: 24 })}
-            animate={safe({ opacity: 1, y: 0 })}
-            exit={safe({ opacity: 0, y: 24 })}
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
             transition={{ duration: 0.28, ease }}
-            className="relative flex max-h-[94svh] w-full max-w-5xl flex-col border border-border bg-background sm:max-h-[88svh]"
+            className="relative flex max-h-[94dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-border bg-surface sm:max-h-[88dvh] sm:rounded-2xl"
           >
-            <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 md:px-6">
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4 md:px-6">
               <div>
-                <p className="label text-foreground">
-                  <span className="text-accent">&lt;/&gt;</span>
-                  <span className="mx-2 text-muted">/</span>
-                  Challenge
+                <p className="text-lg font-semibold leading-none tracking-[-0.01em]">
+                  Coding challenge
                 </p>
-                <p className="mt-1 font-mono text-[10px] text-muted">
-                  Runs in a worker in your browser — never uploaded
+                <p className="mt-1.5 text-xs text-muted">
+                  Your code runs locally in this browser.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="grid size-8 shrink-0 place-items-center border border-border text-muted transition-colors hover:border-accent hover:text-accent"
+                className="grid size-9 shrink-0 place-items-center rounded-full border border-border text-muted transition-colors hover:border-accent hover:text-accent"
               >
                 <span aria-hidden className="text-base leading-none">
                   &times;
@@ -198,7 +193,7 @@ export function ChallengeModal({
               data-lenis-prevent
               className="scroll-slim min-h-0 flex-1 overflow-y-auto overscroll-contain"
             >
-              <div className="flex flex-wrap items-center gap-6 border-b border-border px-5 py-4 md:px-6">
+              <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-4 sm:gap-6 md:px-6">
                 <Choice
                   label="Language"
                   options={LANGUAGES}
@@ -215,7 +210,7 @@ export function ChallengeModal({
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 md:px-6">
                 <div className="flex flex-wrap items-center gap-3">
-                  <h3 className="text-lg font-medium">{problem.title}</h3>
+                  <h3 className="text-xl font-semibold tracking-[-0.01em]">{problem.title}</h3>
                   <Tag
                     size="sm"
                     treatment="label"
@@ -234,14 +229,14 @@ export function ChallengeModal({
                     type="button"
                     onClick={shuffle}
                     disabled={loadingProblem}
-                    className="label text-muted transition-colors hover:text-accent disabled:opacity-40"
+                    className="rounded-full border border-border px-3.5 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-40"
                   >
                     {loadingProblem ? "Loading" : "Shuffle"}
                   </button>
                   <button
                     type="button"
                     onClick={reset}
-                    className="label text-muted transition-colors hover:text-accent"
+                    className="rounded-full border border-border px-3.5 py-1.5 text-sm font-medium text-foreground transition-colors hover:border-accent hover:text-accent"
                   >
                     Reset
                   </button>
@@ -252,7 +247,7 @@ export function ChallengeModal({
                 {problem.prompt}
               </p>
 
-              <div className="grid lg:grid-cols-2">
+              <div className="grid grid-cols-1 lg:grid-cols-2">
                 <div className="border-b border-border lg:border-b-0 lg:border-r">
                   <CodeEditor
                     value={code}
@@ -273,7 +268,7 @@ export function ChallengeModal({
             </div>
 
             <div className="shrink-0 border-t border-border p-4 md:px-6">
-              <ActionButton onClick={run} arrow="right" disabled={running}>
+              <ActionButton onClick={run} variant="solid" arrow="right" disabled={running}>
                 {running ? "Running" : "Run tests"}
               </ActionButton>
             </div>
@@ -296,9 +291,9 @@ function Choice<T extends string>({
   onSelect: (next: T) => void;
 }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className="label text-muted/70">{label}</span>
-      <div className="flex flex-wrap gap-2">
+    <div className="flex items-center gap-2 sm:gap-3">
+      <span className="label text-muted">{label}</span>
+      <div className="flex flex-wrap gap-1.5 sm:gap-2">
         {options.map((option) => (
           <button
             key={option}
@@ -306,13 +301,13 @@ function Choice<T extends string>({
             aria-pressed={option === value}
             onClick={() => onSelect(option)}
             className={cn(
-              "label border px-3 py-1.5 transition-colors",
+              "rounded-full border px-2.5 py-2 text-xs font-medium transition-colors sm:px-3.5 sm:py-1.5 sm:text-sm",
               option === value
-                ? "border-accent text-accent"
+                ? "border-foreground bg-foreground text-background"
                 : "border-border text-muted hover:border-accent hover:text-accent",
             )}
           >
-            {option}
+            {option === "javascript" ? "JavaScript" : option === "python" ? "Python" : option}
           </button>
         ))}
       </div>
