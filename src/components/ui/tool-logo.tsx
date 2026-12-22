@@ -1,3 +1,4 @@
+import sheet from "@/components/ui/tool-logos.svg";
 import type { Logo } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +21,7 @@ export function ToolLogo({ logo, className }: { logo: Logo; className?: string }
 
   return (
     <svg aria-hidden fill="currentColor" className={cn("size-5 shrink-0", className)}>
-      <use href={`/tool-logos.svg#${logo.symbol}`} />
+      <use href={`${sheet.src}#${logo.symbol}`} />
     </svg>
   );
 }

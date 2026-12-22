@@ -4,7 +4,7 @@ import type { Project, ProjectKind, Role, SkillGroup } from "@/lib/content";
 export type Logo = { color: string } & ({ symbol: string } | { src: string });
 
 /**
- * Skill names → symbols in `public/tool-logos.svg` (Simple Icons, CC0) and the
+ * Skill names → symbols in `components/ui/tool-logos.svg` (Simple Icons, CC0) and the
  * brand's own colour. A name missing here can bring its own logo from Studio;
  * with neither, the skill is listed as text.
  */
@@ -39,6 +39,8 @@ const LOGOS: Record<string, [symbol: string, color: string]> = {
   Postman: ["postman", "#ff6c37"],
   Composer: ["composer", "#885630"],
   Vite: ["vite", "#9135ff"],
+  AWS: ["aws", "#232f3e"],
+  Vercel: ["vercel", "#000000"],
   Figma: ["figma", "#f24e1e"],
   "Claude Code": ["claude", "#d97757"],
   Jira: ["jira", "#0052cc"],
