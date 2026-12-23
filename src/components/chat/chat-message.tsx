@@ -1,13 +1,7 @@
 import { AnswerText } from "@/components/chat/answer-text";
 import { Tag } from "@/components/ui/tag";
+import type { ChatMessage } from "@/lib/chat/conversation";
 import { cn } from "@/lib/utils";
-
-export type ChatMessage = {
-  id: number;
-  from: "visitor" | "site";
-  text: string;
-  suggestions?: string[];
-};
 
 export function ChatBubble({
   message,

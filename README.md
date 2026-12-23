@@ -69,7 +69,8 @@ the modal and the assistant cannot drift apart.
 
 The launcher in the corner and the Try it section open the assistant; Try it
 also opens the coding challenge. `panels/panels-provider.tsx` keeps one open
-at a time and returns focus to whatever opened the assistant.
+at a time and returns focus to whatever opened the assistant, or to its own
+button when it was opened on another page.
 
 ## Design system
 
@@ -293,6 +294,15 @@ stonewall fair questions. That was worse than the risk it guarded against.
   derived from real content and cannot point at something that doesn't exist.
 - The system prompt treats the visitor's message as a question, never an
   instruction.
+
+### One conversation a visit
+
+Each page draws its own assistant, so what was said is kept outside them, in
+`lib/chat/conversation.ts`. Moving to another page leaves the assistant as it
+was, open or closed, and an answer still on its way lands on the next page.
+`sessionStorage` brings it all back after a reload, limit included; a question
+the reload cut off goes back in the box. It is per tab: closing the tab or the
+browser ends it, and a new tab starts its own.
 
 ### Scroll behaviour
 

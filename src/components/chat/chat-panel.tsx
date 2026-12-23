@@ -1,19 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
-import { ChatBubble, type ChatMessage } from "@/components/chat/chat-message";
+import { ChatBubble } from "@/components/chat/chat-message";
 import { Monogram } from "@/components/layout/monogram";
 import type { AskFn } from "@/components/panels/panels-provider";
 import { useStage } from "@/components/stage/stage-provider";
 import { Icon } from "@/components/ui/icons";
 import { useEscapeKey } from "@/hooks/use-escape-key";
-import {
-  ask as askAssistant,
-  type AnswerSource,
-  type ChatContext,
-} from "@/lib/chat";
+import { ask as askAssistant, type ChatContext } from "@/lib/chat";
+import { getConversation, pause, say, update, useConversation } from "@/lib/chat/conversation";
 import { ease } from "@/lib/motion";
 import { toneStyle } from "@/lib/tones";
 import { cn } from "@/lib/utils";
@@ -33,7 +30,8 @@ function duration(seconds: number) {
  * out of quota or failing. The header states which one answered rather than
  * letting the visitor assume.
  *
- * PanelsProvider owns the open state and can send an opening question. The
+ * PanelsProvider opens and closes it and can send an opening question. What
+ * was said is kept in `lib/chat/conversation`, so it outlives the page. The
  * header takes the colour of the project on screen, and while there is one,
  * questions about it are offered above the input.
  *
@@ -44,104 +42,72 @@ export function ChatPanel({
   context,
   greeting,
   open,
+  openedHere,
   onClose,
   registerAsk,
 }: {
   context: ChatContext;
   greeting: string;
   open: boolean;
+  /** Opened on this page, not still open from the one before. */
+  openedHere: boolean;
   onClose: () => void;
   registerAsk?: (ask: AskFn | null) => void;
 }) {
-  const [draft, setDraft] = useState("");
-  const [thinking, setThinking] = useState(false);
-  /** Seconds until the server takes another question. */
-  const [wait, setWait] = useState(0);
+  const { messages, source, draft, asking, wait } = useConversation();
+  const thinking = asking !== "";
   const paused = thinking || wait > 0;
-  /** The question holding things up, or "". A ref: two quick clicks land before a render. */
-  const asking = useRef("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  /** Which engine answered last — the header says so rather than guessing. */
-  const [source, setSource] = useState<AnswerSource | null>(null);
 
   const { project, projects } = useStage();
   const tone = (project ?? projects[0])?.color;
   const firstName = context.profile.name.split(" ")[0];
 
-  const nextId = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
   useEscapeKey(open, onClose);
 
-  const push = useCallback((message: Omit<ChatMessage, "id">) => {
-    setMessages((prev) => [...prev, { ...message, id: nextId.current++ }]);
-  }, []);
-
   const ask = useCallback(
     async (question: string) => {
       const trimmed = question.trim();
       if (!trimmed) return;
-      if (asking.current) {
+      // Read now, not from the last render: two quick clicks land before one.
+      const { asking, wait } = getConversation();
+      if (asking || wait) {
         // A different one, asked from the page meanwhile, waits in the box.
-        if (trimmed !== asking.current) setDraft(trimmed);
+        if (trimmed !== asking) update({ draft: trimmed });
         return;
       }
 
-      asking.current = trimmed;
-      push({ from: "visitor", text: trimmed });
-      setDraft("");
-      setThinking(true);
+      say({ from: "visitor", text: trimmed });
+      update({ draft: "", asking: trimmed });
 
-      let retryIn = 0;
       try {
         const reply = await askAssistant(trimmed, context);
         if ("retryIn" in reply) {
-          retryIn = reply.retryIn;
-          push({
+          say({
             from: "site",
-            text: `That’s a lot of questions at once. You can ask again in ${duration(retryIn)}.`,
+            text: `That’s a lot of questions at once. You can ask again in ${duration(reply.retryIn)}.`,
           });
-          setDraft((typed) => typed || trimmed);
+          update({ draft: getConversation().draft || trimmed });
+          pause(reply.retryIn);
           return;
         }
-        setSource(reply.source);
-        push({
-          from: "site",
-          text: reply.text,
-          suggestions: reply.suggestions,
-        });
+        say({ from: "site", text: reply.text, suggestions: reply.suggestions });
+        update({ source: reply.source });
       } finally {
-        if (!retryIn) asking.current = "";
-        setWait(retryIn);
-        setThinking(false);
+        update({ asking: "" });
       }
     },
-    [context, push],
+    [context],
   );
 
-  useEffect(() => {
-    if (!wait) return;
-    const timer = setTimeout(() => {
-      if (wait === 1) asking.current = "";
-      setWait(wait - 1);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
-
-  // Greet once, on first open rather than on mount — nothing should happen
-  // before the visitor asks. A ref rather than `messages.length`, because a
-  // question asked from outside can land before the greeting would.
-  const greeted = useRef(false);
+  // Greet once a visit, on first open rather than on mount — nothing should
+  // happen before the visitor asks.
   const greet = useCallback(() => {
-    if (greeted.current) return;
-    greeted.current = true;
-    push({
-      from: "site",
-      text: greeting,
-      suggestions: context.questions,
-    });
-  }, [push, greeting, context.questions]);
+    if (getConversation().messages.length) return;
+    say({ from: "site", text: greeting, suggestions: context.questions });
+  }, [greeting, context.questions]);
 
   useEffect(() => {
     if (open) greet();
@@ -156,9 +122,11 @@ export function ChatPanel({
     return () => registerAsk?.(null);
   }, [registerAsk, greet, ask]);
 
+  // Not when it was open already: on a phone the keyboard would come up over
+  // a page that has only just appeared.
   useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
+    if (open && openedHere) inputRef.current?.focus();
+  }, [open, openedHere]);
 
   /*
    * Keep the newest message in view — including on reopen. Closing unmounts
@@ -173,7 +141,7 @@ export function ChatPanel({
   }, [open, messages, thinking]);
 
   return (
-    <AnimatePresence>
+    <AnimatePresence initial={openedHere}>
       {open && (
         <m.div
           key="assistant-panel"
@@ -229,9 +197,9 @@ export function ChatPanel({
             aria-live="polite"
             className="scroll-slim min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4"
           >
-            {messages.map((message) => (
+            {messages.map((message, i) => (
               <ChatBubble
-                key={message.id}
+                key={i}
                 message={message}
                 disabled={paused}
                 onAsk={(q) => void ask(q)}
@@ -273,7 +241,7 @@ export function ChatPanel({
             <input
               ref={inputRef}
               value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => update({ draft: event.target.value })}
               placeholder="Ask a question"
               aria-label="Your question"
               autoComplete="off"

@@ -17,7 +17,7 @@ import { Z } from "@/lib/z-layers";
  * and asks about that project; elsewhere it asks about Mike.
  */
 export function FloatingDock({ context, greeting }: { context: ChatContext; greeting: string }) {
-  const { openPanel, openChat, close, registerAsk } = usePanels();
+  const { openPanel, openedHere, openChat, close, registerAsk } = usePanels();
   const { project, projects, direction } = useStage();
 
   const open = openPanel === "chat";
@@ -36,6 +36,7 @@ export function FloatingDock({ context, greeting }: { context: ChatContext; gree
           context={context}
           greeting={greeting}
           open={open}
+          openedHere={openedHere}
           onClose={close}
           registerAsk={registerAsk}
         />

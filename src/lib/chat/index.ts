@@ -55,6 +55,9 @@ export async function ask(
       source: "gemini",
     };
   } catch {
+    // Leaving the page cuts the request off too, and must not count as a
+    // failure: by the end of this wait, that page and this code are gone.
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     return scripted();
   }
 }
