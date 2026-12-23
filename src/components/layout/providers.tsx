@@ -26,13 +26,23 @@ function SmoothScroll({ children }: { children: React.ReactNode }) {
     <ReactLenis
       root
       /*
+        `lerp`: each frame covers a small part of what is left, so turning the
+        wheel again adds to the movement. With a duration every notch started
+        a new ease, and the page surged and slowed once a notch.
         `anchors`: in-page links (the header nav) scroll through Lenis.
         Left to the browser, a link clicked while Lenis was still easing out
         of a wheel scroll jumped, then got pulled straight back to where the
         easing was headed. Lenis honours `scroll-margin-top` on the target.
+        A jump keeps a duration, so a long one takes no longer than a short one.
         `stopInertiaOnNavigate`: the same, for links to another page.
       */
-      options={{ autoRaf: true, duration: 0.9, smoothWheel: true, anchors: true, stopInertiaOnNavigate: true }}
+      options={{
+        autoRaf: true,
+        lerp: 0.075,
+        smoothWheel: true,
+        anchors: { duration: 0.9 },
+        stopInertiaOnNavigate: true,
+      }}
     >
       {children}
     </ReactLenis>

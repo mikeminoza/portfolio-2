@@ -56,7 +56,7 @@ export function MoreProjects({
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
           delete details.dataset.instant;
-          if (lenis) lenis.scrollTo(target);
+          if (lenis) lenis.scrollTo(target, { duration: 0.9 });
           else target.scrollIntoView();
         }),
       );

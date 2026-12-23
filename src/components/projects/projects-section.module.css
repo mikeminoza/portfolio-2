@@ -107,11 +107,16 @@
 
 .shot {
   margin-top: 0.75rem;
-  overflow: hidden;
   border-radius: 14px 0 0 0;
   box-shadow:
     0 0 60px rgb(0 0 0 / 0.14),
     0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
+
+  /* Not `overflow: hidden` on the frame: a picture cut by a rounded frame held
+     the page up for 70ms the first time it was drawn. */
+  & > * {
+    clip-path: inset(0 round 14px 0 0 0);
+  }
 
   & img {
     display: block;

@@ -19,6 +19,9 @@
   padding-inline: 1.1rem 0.5rem;
   border: 1px solid transparent;
   border-radius: 99px;
+  /* On from the start, though nothing is behind it yet: switching it on held
+     up the first scroll while the graphics card got it ready. */
+  backdrop-filter: blur(16px);
   transition:
     max-width 0.7s var(--glide),
     background-color 0.3s,
@@ -31,7 +34,6 @@
   border-color: color-mix(in srgb, var(--foreground) 12%, transparent);
   background: color-mix(in srgb, var(--background) 90%, transparent);
   box-shadow: 0 10px 34px -14px rgb(12 10 20 / 0.35);
-  backdrop-filter: blur(16px);
 }
 
 .brand {
