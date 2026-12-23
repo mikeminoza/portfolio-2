@@ -7,6 +7,7 @@ import type {
   SkillGroup,
 } from "@/lib/content";
 import { absoluteUrl } from "@/lib/site";
+import { shortName } from "@/lib/utils";
 
 /**
  * Everything search engines read that isn't already on the page: the meta
@@ -29,6 +30,27 @@ const DESCRIPTION_LIMIT = 160;
  */
 export const metaDescription = (profile: Profile): string =>
   clampDescription(profile.intro[0] ?? "");
+
+/** Search engines cut titles at about 60 characters. */
+const TITLE_LIMIT = 60;
+
+/**
+ * The homepage's title: who, what and, when it fits, where. "Full-stack
+ * developer" alone is every developer's; with the city it is a search he can
+ * come up in.
+ */
+export function pageTitle({ name, title, location }: Profile): string {
+  const short = `${name} — ${title}`;
+  const full = `${short} in ${location.split(",")[0].trim()}`;
+  return location && full.length <= TITLE_LIMIT ? full : short;
+}
+
+/** The other ways people type his name: without the middle one, or the accent. */
+function toAlternateNames(name: string): string[] {
+  const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "");
+  const names = [shortName(name), plain(name), plain(shortName(name))];
+  return [...new Set(names)].filter((other) => other !== name);
+}
 
 export function clampDescription(text: string): string {
   if (text.length <= DESCRIPTION_LIMIT) return text;
@@ -106,7 +128,8 @@ function toDateCreated(year: string) {
 }
 
 /**
- * Each shipped project, credited to the person who built it.
+ * Each shipped project. His own are credited to him; at work he is one of the
+ * people who built it, so there he is a contributor.
  *
  * Typed as `SoftwareSourceCode` when there's a repo to point at — that's the
  * type that actually has `codeRepository` — and plain `CreativeWork` when the
@@ -118,7 +141,7 @@ function toProjects(projects: Project[]) {
     "@id": absoluteUrl(`/#project-${project.slug}`),
     name: project.title,
     description: project.summary,
-    creator: { "@id": PERSON_ID },
+    [project.kind === "professional" ? "contributor" : "creator"]: { "@id": PERSON_ID },
     keywords: project.stack.join(", "),
     ...toDateCreated(project.year),
     ...(project.demo ? { url: project.demo } : {}),
@@ -146,6 +169,7 @@ export function buildStructuredData({
   skills,
   education,
   description,
+  lastEdit,
 }: {
   profile: Profile;
   roles: Role[];
@@ -153,11 +177,14 @@ export function buildStructuredData({
   skills: SkillGroup[];
   education: Education[];
   description: string;
+  /** When the content last changed. */
+  lastEdit?: string;
 }) {
   const person = {
     "@type": "Person",
     "@id": PERSON_ID,
     name: profile.name,
+    alternateName: toAlternateNames(profile.name),
     url: absoluteUrl("/"),
     jobTitle: profile.title,
     description,
@@ -177,7 +204,9 @@ export function buildStructuredData({
     "@type": "WebSite",
     "@id": WEBSITE_ID,
     url: absoluteUrl("/"),
-    name: `${profile.name} — ${profile.title}`,
+    // Google shows this above the address, so it is the name and nothing more.
+    name: profile.name,
+    alternateName: shortName(profile.name),
     description,
     inLanguage: "en",
     publisher: { "@id": PERSON_ID },
@@ -189,8 +218,9 @@ export function buildStructuredData({
     "@type": "ProfilePage",
     "@id": PAGE_ID,
     url: absoluteUrl("/"),
-    name: `${profile.name} — ${profile.title}`,
+    name: pageTitle(profile),
     description,
+    ...(lastEdit && { dateModified: lastEdit }),
     isPartOf: { "@id": WEBSITE_ID },
     mainEntity: { "@id": PERSON_ID },
     primaryImageOfPage: { "@type": "ImageObject", url: OG_IMAGE },

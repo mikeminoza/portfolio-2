@@ -12,6 +12,7 @@ import {
   getEducation,
   getExperience,
   getHomepage,
+  getLastEdit,
   getProfile,
   getProjects,
   getSkills,
@@ -21,13 +22,14 @@ import { buildStructuredData, metaDescription } from "@/lib/seo";
 import { buildToolGroups, stackLogos } from "@/lib/tools";
 
 export default async function Home() {
-  const [homepage, profile, experience, projects, skills, education] = await Promise.all([
+  const [homepage, profile, experience, projects, skills, education, lastEdit] = await Promise.all([
     getHomepage(),
     getProfile(),
     getExperience(),
     getProjects(),
     getSkills(),
     getEducation(),
+    getLastEdit(),
   ]);
 
   const structuredData = buildStructuredData({
@@ -37,6 +39,7 @@ export default async function Home() {
     skills,
     education,
     description: metaDescription(profile),
+    lastEdit,
   });
 
   const colors = projects.filter(({ featured }) => featured).map(({ color }) => color);

@@ -3,8 +3,8 @@ import { Host_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Providers } from "@/components/layout/providers";
-import { getProfile, getSkills } from "@/lib/content";
-import { metaDescription } from "@/lib/seo";
+import { getProfile } from "@/lib/content";
+import { metaDescription, pageTitle } from "@/lib/seo";
 import { brand, siteUrlObject } from "@/lib/site";
 import "./globals.css";
 
@@ -30,20 +30,12 @@ const plexMono = IBM_Plex_Mono({
  * profile in the Studio updates the title, the description and the shared
  * card too — otherwise the page says one thing and the search result another.
  *
- * `getProfile` and `getSkills` are memoised, so the page body reuses these
- * fetches instead of repeating them.
+ * `getProfile` is memoised, so the page body reuses this fetch.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const [profile, skills] = await Promise.all([getProfile(), getSkills()]);
-
-  const title = `${profile.name} — ${profile.title}`;
+  const profile = await getProfile();
+  const title = pageTitle(profile);
   const description = metaDescription(profile);
-
-  const keywords = [
-    profile.name,
-    profile.title,
-    ...skills.flatMap((group) => group.items),
-  ];
 
   return {
     metadataBase: siteUrlObject,
@@ -52,7 +44,6 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s — ${profile.name}`,
     },
     description,
-    keywords,
     applicationName: profile.name,
     authors: [{ name: profile.name, url: siteUrlObject.toString() }],
     creator: profile.name,

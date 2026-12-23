@@ -1,6 +1,13 @@
 import type { MetadataRoute } from "next";
-import { getLastEdit, getServices } from "@/lib/content";
+import { getLastEdit, getProjects, getServices, type Project } from "@/lib/content";
 import { absoluteUrl } from "@/lib/site";
+import { urlFor } from "@/sanity/image";
+
+/** A project's picture, for image search. Next leaves the escaping to us. */
+function picture({ cover, staticCover }: Project) {
+  if (cover) return [urlFor(cover).width(1600).url().replaceAll("&", "&amp;")];
+  return staticCover ? [absoluteUrl(staticCover.src)] : [];
+}
 
 /**
  * The pages with an address of their own. Sections and projects are anchors on
@@ -8,7 +15,11 @@ import { absoluteUrl } from "@/lib/site";
  * purpose.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [{ visible }, lastModified] = await Promise.all([getServices(), getLastEdit()]);
+  const [{ visible }, projects, lastModified] = await Promise.all([
+    getServices(),
+    getProjects(),
+    getLastEdit(),
+  ]);
 
   return [
     {
@@ -16,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified,
       changeFrequency: "monthly",
       priority: 1,
+      images: projects.flatMap(picture),
     },
     ...(visible
       ? [

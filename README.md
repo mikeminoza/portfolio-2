@@ -322,6 +322,15 @@ whole budget to the answer, and is faster and cheaper. A response that still
 reports `finishReason: MAX_TOKENS` falls back to the scripted engine rather
 than showing half a sentence.
 
+## What search engines read
+
+`lib/seo.ts` builds the title, the description and the JSON-LD from the same
+content the pages show. The homepage's title ends with the city from the
+profile while it fits in 60 characters. A project marked professional names him
+as a contributor, his own as the creator. The sitemap lists each project's
+picture. To see how the site does on Google, and to ask for it to be listed,
+verify it: the code goes in Studio under Profile, "Google Search Console code".
+
 ## Animation notes
 
 Most movement is CSS. The opening plays once on load; the stacked panels, the
