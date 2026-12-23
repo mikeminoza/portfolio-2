@@ -10,6 +10,8 @@ pnpm build
 pnpm lint
 ```
 
+To put the site on its own domain, follow [docs/custom-domain.md](docs/custom-domain.md).
+
 ## Structure
 
 ```
