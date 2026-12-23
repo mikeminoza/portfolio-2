@@ -61,6 +61,8 @@ const list = (items: string[]) =>
 const describeEducation = ({ degree, honors, school, period }: Education) =>
   `${degree}${honors ? `, ${honors}` : ""} — ${school}, ${period}.`;
 
+const firstSentence = (text: string) => text.split(/(?<=[.!?])\s/)[0];
+
 /** Every technology mentioned anywhere, mapped slug -> canonical label. */
 function techIndex(ctx: ChatContext) {
   const index = new Map<string, string>();
@@ -124,16 +126,16 @@ function techAnswer(ctx: ChatContext, label: string): ChatAnswer {
 /** A named project, if the query mentions one. */
 function projectAnswer(ctx: ChatContext, project: Project): ChatAnswer {
   const links = [
-    project.demo ? `Live: ${project.demo}` : null,
-    project.repo ? `Code: ${project.repo}` : null,
+    project.demo ? `[Open the live site](${project.demo})` : null,
+    project.repo ? `[See the code](${project.repo})` : null,
   ].filter(Boolean);
 
   return {
     text: [
-      `${project.title} — ${project.kind === "professional" ? "professional work" : "a personal project"} (${project.year}, ${project.role}).`,
+      `**${project.title}**, ${project.kind === "professional" ? "professional work" : "a personal project"} (${project.year}, ${project.role}).`,
       project.summary,
       `Built with ${list(project.stack)}.`,
-      links.join("  ·  "),
+      links.join("\n"),
     ]
       .filter(Boolean)
       .join("\n\n"),
@@ -148,8 +150,8 @@ function projectAnswer(ctx: ChatContext, project: Project): ChatAnswer {
 /** What he did at a named employer. */
 function roleAnswer(role: Role): ChatAnswer {
   return {
-    text: `At ${role.company} (${[role.title, role.period].filter(Boolean).join(", ")}):\n\n${role.highlights
-      .map((highlight) => `— ${highlight}`)
+    text: `**${role.company}** (${[role.title, role.period].filter(Boolean).join(", ")}):\n\n${role.highlights
+      .map((highlight) => `- ${highlight}`)
       .join("\n")}`,
     suggestions: ["What's his stack?", "Show me his projects", "How do I get in touch?"],
   };
@@ -265,7 +267,7 @@ const INTENTS: Intent[] = [
       return {
         text: [
           `He has ${ctx.projects.length} projects listed:`,
-          ...featured.map((p) => `— ${p.title} (${p.year}): ${p.summary}`),
+          featured.map((p) => `- **${p.title}** (${p.year}): ${firstSentence(p.summary)}`).join("\n"),
           ...(others.length ? [`Also ${list(others.map((p) => p.title))}.`] : []),
         ].join("\n\n"),
         suggestions: featured.slice(0, 2).map((p) => `Tell me about ${p.title}`).concat("What's his stack?"),
@@ -290,8 +292,8 @@ const INTENTS: Intent[] = [
     ],
     build: (ctx) => ({
       text: ctx.skills
-        .map((group) => `${group.title}: ${group.items.join(", ")}`)
-        .join("\n\n"),
+        .map((group) => `- **${group.title}**: ${group.items.join(", ")}`)
+        .join("\n"),
       suggestions: [
         ...ctx.projects.slice(0, 1).flatMap(({ stack }) => stack.slice(0, 1)).map((tool) => `Does he know ${tool}?`),
         "Show me his projects",
@@ -336,10 +338,10 @@ const INTENTS: Intent[] = [
     ],
     build: (ctx) => ({
       text: `Email is the best route: ${ctx.profile.email}\n\n${[
-        ...(ctx.profile.resume ? [{ label: "Résumé", href: ctx.profile.resume }] : []),
+        ...(ctx.profile.resume ? [{ label: "View his résumé", href: ctx.profile.resume }] : []),
         ...ctx.profile.socials.filter((s) => !s.href.startsWith("mailto:")),
       ]
-        .map((s) => `${s.label}: ${s.href}`)
+        .map((s) => `- [${s.label}](${s.href})`)
         .join("\n")}\n\nHe's based in ${ctx.profile.location}${ctx.profile.openToWork ? " and open to new opportunities" : ""}.`,
       suggestions: ["What does he do?", "Show me his projects"],
     }),
@@ -410,8 +412,8 @@ export function answer(query: string, ctx: ChatContext): ChatAnswer {
   if (services && /\b(services?|offers?|prices?|pricing|costs?|charges?|rates?|how much (is|for|would|will))\b/.test(q)) {
     return {
       text: `He can help with:\n\n${services.rows
-        .map(({ title, aside, text }) => `${[title, aside].filter(Boolean).join(", ")}: ${text}`)
-        .join("\n\n")}\n\nTo start, email ${ctx.profile.email}`,
+        .map(({ title, aside, text }) => `- **${title}**${aside ? `, ${aside}` : ""}: ${text}`)
+        .join("\n")}\n\nTo start, email ${ctx.profile.email}`,
       suggestions: ["Show me his projects", "How do I get in touch?"],
     };
   }
@@ -508,7 +510,7 @@ function search(query: string, ctx: ChatContext): ChatAnswer | null {
 
   return {
     text: hits
-      .map(({ entry }) => `${entry.source}: ${entry.text}`)
+      .map(({ entry }) => `**${entry.source}**: ${entry.text}`)
       .join("\n\n"),
     suggestions: ["What does he do?", "Show me his projects", "What's his stack?"],
   };

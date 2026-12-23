@@ -261,6 +261,11 @@ default and "AI unavailable" once a scripted answer has been served. Labelling
 a canned answer as AI would be a lie to the visitor, so the label follows what
 actually answered.
 
+Both write short paragraphs, `- ` lists, `**bold**` and `[named links](url)`,
+which `chat/answer-text.tsx` lays out; a web address is never shown. Gemini's
+links are checked on the server (`lib/chat/links.ts`): an address that is not in
+the content loses its link and keeps its name.
+
 When no scripted intent matches, the engine keyword-searches the content
 before giving up — "has he led a team?" has no intent, but an Applus highlight
 literally says he did. Two matching terms are required so a single common word

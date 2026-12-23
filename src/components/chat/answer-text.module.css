@@ -1,0 +1,49 @@
+.answer {
+  display: grid;
+  gap: 0.75em;
+  overflow-wrap: anywhere;
+
+  & p {
+    white-space: pre-line;
+  }
+
+  & ul,
+  & ol {
+    display: grid;
+    gap: 0.45em;
+    padding-left: 1.15em;
+  }
+
+  /* The small squares the rest of the site marks things with. */
+  & ul {
+    list-style: square;
+  }
+
+  & ol {
+    list-style: decimal;
+  }
+
+  & li::marker {
+    color: var(--muted);
+  }
+
+  & strong {
+    font-weight: 600;
+  }
+
+  & a {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color 0.2s;
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+
+    /* Clicking his address copies it too. */
+    &[data-copied]::after {
+      content: " (copied)";
+    }
+  }
+}

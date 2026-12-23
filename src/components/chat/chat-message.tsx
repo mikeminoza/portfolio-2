@@ -1,3 +1,4 @@
+import { AnswerText } from "@/components/chat/answer-text";
 import { Tag } from "@/components/ui/tag";
 import { cn } from "@/lib/utils";
 
@@ -7,36 +8,6 @@ export type ChatMessage = {
   text: string;
   suggestions?: string[];
 };
-
-/** Display form of a URL: scheme dropped, percent-escapes decoded. */
-function prettyUrl(url: string) {
-  const bare = url.replace(/^https?:\/\//, "");
-  try {
-    return decodeURI(bare);
-  } catch {
-    // Malformed escapes make decodeURI throw; the raw form still reads fine.
-    return bare;
-  }
-}
-
-/** Turn bare URLs in an answer into real links, without the sentence's punctuation. */
-function linkify(text: string) {
-  return text.split(/(https?:\/\/\S*[^\s.,;:!?)"”’])/g).map((part, i) =>
-    /^https?:\/\//.test(part) ? (
-      <a
-        key={i}
-        href={part}
-        target="_blank"
-        rel="noreferrer"
-        className="break-all text-accent underline underline-offset-2"
-      >
-        {prettyUrl(part)}
-      </a>
-    ) : (
-      part
-    ),
-  );
-}
 
 export function ChatBubble({
   message,
@@ -56,17 +27,15 @@ export function ChatBubble({
         className={cn(
           "max-w-[88%] rounded-2xl px-4 py-2.5 text-[0.9375rem] leading-relaxed",
           fromVisitor
-            ? "rounded-br-md bg-foreground text-background [&_a]:text-background"
+            ? "rounded-br-md bg-foreground text-background"
             : "rounded-bl-md bg-surface text-foreground",
         )}
       >
-        {message.text.split("\n\n").map((paragraph, i) => (
-          // Single newlines are meaningful here (one social link per line),
-          // so they render as breaks rather than collapsing to spaces.
-          <p key={i} className={cn("whitespace-pre-line", i > 0 && "mt-2")}>
-            {linkify(paragraph)}
-          </p>
-        ))}
+        {fromVisitor ? (
+          <p className="whitespace-pre-line wrap-anywhere">{message.text}</p>
+        ) : (
+          <AnswerText text={message.text} />
+        )}
       </div>
 
       {message.suggestions && message.suggestions.length > 0 && (
