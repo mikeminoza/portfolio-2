@@ -39,7 +39,7 @@ export function Icon({ name, className }: { name: IconName; className?: string }
       strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={cn("size-5 shrink-0", className)}
+      className={cn("icon", className)}
     >
       <path d={paths[name]} />
     </svg>

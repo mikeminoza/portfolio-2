@@ -83,6 +83,15 @@
   }
 }
 
+/* Under the utilities, so that a `size-4` on the same element wins. */
+@layer components {
+  .icon {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
 /* Full width, inset by the shared page margin. */
 @utility wrap-page {
   padding-inline: var(--edge);

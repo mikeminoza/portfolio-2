@@ -327,9 +327,22 @@ than showing half a sentence.
 Most movement is CSS. The opening plays once on load; the stacked panels, the
 About paragraph, the entrances and the closing bars are scroll-driven
 animations, behind an `@supports` check so other browsers show the finished
-page. Lenis smooths scrolling. Motion handles what depends on state: the
-header, filters, assistant and dialogs. The theme switch is a view transition
-that opens the new theme as a circle from the button.
+page. Lenis smooths scrolling, with `lerp` and not a duration, so each notch of
+a wheel adds to the movement instead of starting it again. Motion handles what
+depends on state: the header, filters, assistant and dialogs. The theme switch
+is a view transition that opens the new theme as a circle from the button.
+Motion's layout half is as big again, and only the tools filter needs it, so it
+loads a screen before that section (`lib/motion-layout.ts`).
+
+Under the introduction, 72 loose pieces turn into a table, then requests, then
+a screen as the page scrolls. `lib/pieces.ts` says where each piece sits in each
+drawing, close to where it was; `sections/build-story.tsx` draws them, one SVG
+path a colour, and only when the page scrolls, the pointer moves or the window
+changes size. It glides to the scroll position, which evens out a wheel. (On a
+canvas the first paint could hold the page up for 90ms.) One more piece rides a
+line past the words, a stop for each step, and each word darkens as the scroll
+passes its place (`--read` on the step, `--place` on the word). With reduced
+motion one drawing replaces the last and nothing travels.
 
 The project name in the header and the launcher is a `RollingLabel`. It rolls
 the way the visitor scrolls, and `StageProvider` waits 120ms before naming a

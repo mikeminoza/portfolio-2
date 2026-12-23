@@ -13,14 +13,14 @@ export function ToolLogo({ logo, className }: { logo: Logo; className?: string }
     return (
       <span
         aria-hidden
-        className={cn("inline-block size-5 shrink-0 bg-current", className)}
+        className={cn("icon inline-block bg-current", className)}
         style={{ mask, WebkitMask: mask }}
       />
     );
   }
 
   return (
-    <svg aria-hidden fill="currentColor" className={cn("size-5 shrink-0", className)}>
+    <svg aria-hidden fill="currentColor" className={cn("icon", className)}>
       <use href={`${sheet.src}#${logo.symbol}`} />
     </svg>
   );

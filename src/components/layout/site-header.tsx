@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { Monogram } from "@/components/layout/monogram";
@@ -12,7 +12,7 @@ import { RollingLabel } from "@/components/ui/rolling-label";
 import { useEscapeKey } from "@/hooks/use-escape-key";
 import { ease } from "@/lib/motion";
 import { toneStyle } from "@/lib/tones";
-import { cn } from "@/lib/utils";
+import { cn, shortName } from "@/lib/utils";
 import { Z } from "@/lib/z-layers";
 import styles from "./site-header.module.css";
 
@@ -37,6 +37,41 @@ function onScroll(notify: () => void) {
 }
 
 /**
+ * Puts the pill (the list's `::before`) behind one of the links. It travels
+ * from link to link in CSS; the first time, it is simply there.
+ */
+function useMarker(id: string | null) {
+  const list = useRef<HTMLUListElement>(null);
+
+  useLayoutEffect(() => {
+    const ul = list.current;
+    const item = ul?.querySelector<HTMLElement>(`[data-id="${id}"]`);
+    if (!ul) return;
+    if (!item) {
+      delete ul.dataset.marked;
+      return;
+    }
+
+    const place = () => {
+      ul.style.setProperty("--at", `${item.offsetLeft}px`);
+      ul.style.setProperty("--wide", `${item.offsetWidth}px`);
+    };
+    place();
+    if (!("marked" in ul.dataset)) {
+      // Settles the pill here before `data-marked` lets it travel.
+      getComputedStyle(ul, "::before").getPropertyValue("translate");
+      ul.dataset.marked = "";
+    }
+
+    const observer = new ResizeObserver(place);
+    observer.observe(item);
+    return () => observer.disconnect();
+  }, [id]);
+
+  return list;
+}
+
+/**
  * Spans the page at the top, then draws in to a floating bar once the page
  * moves, so it stays readable over any project colour. Among the projects,
  * the name gives way to the one on screen and its place in the set.
@@ -53,8 +88,7 @@ export function SiteHeader({
   links: NavLink[];
   contactButton: string;
 }) {
-  const names = name.split(" ");
-  const wordmark = names.length > 2 ? `${names[0]} ${names.at(-1)}` : name;
+  const wordmark = shortName(name);
 
   const { section, project, projects, direction } = useStage();
   const floating = useSyncExternalStore(onScroll, hasMoved, () => false);
@@ -67,7 +101,7 @@ export function SiteHeader({
     menuButton.current?.focus();
   });
 
-  const marked = hovered ?? section;
+  const linkList = useMarker(hovered ?? section);
 
   return (
     <header
@@ -105,23 +139,16 @@ export function SiteHeader({
           </span>
         </PageLink>
 
-        <ul className={styles.links} onPointerLeave={() => setHovered(null)}>
+        <ul ref={linkList} className={styles.links} onPointerLeave={() => setHovered(null)}>
           {links.map(({ id, label, href }) => (
-            <li key={id}>
+            <li key={id} data-id={id}>
               <PageLink
                 href={href}
                 aria-current={section === id ? "location" : undefined}
                 onPointerEnter={() => setHovered(id)}
                 className={styles.link}
               >
-                {marked === id && (
-                  <m.span
-                    layoutId="nav-marker"
-                    className={styles.marker}
-                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
-                  />
-                )}
-                <span className="relative">{label}</span>
+                {label}
               </PageLink>
             </li>
           ))}
