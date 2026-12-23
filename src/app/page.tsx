@@ -39,7 +39,7 @@ export default async function Home() {
     description: metaDescription(profile),
   });
 
-  const featured = projects.filter((project) => project.featured);
+  const colors = projects.filter(({ featured }) => featured).map(({ color }) => color);
 
   /** The sections with a design of their own. Studio decides which, and in what order. */
   const draw: Record<SectionKey, (heading: string) => ReactNode> = {
@@ -68,7 +68,7 @@ export default async function Home() {
     <>
       <JsonLd data={structuredData} />
       <SiteFrame top="home">
-        <Hero profile={profile} headline={homepage.headline} projects={featured} />
+        <Hero profile={profile} homepage={homepage} colors={colors} />
         {homepage.sections.map((section) =>
           section.key === "text" ? (
             <TextSection key={section.id} section={section} />

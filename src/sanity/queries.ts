@@ -4,6 +4,9 @@ export const homepageQuery = defineQuery(`
   *[_type == "homepage"][0]{
     headline,
     contactButton,
+    buildVisible,
+    buildHeading,
+    buildSteps[]{ title, text },
     sections[]{ key, heading, text, rows[]{ title, aside, text, url } },
     moreHeading,
     otherToolsHeading,

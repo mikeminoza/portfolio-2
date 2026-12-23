@@ -21,10 +21,10 @@ src/
     not-found.tsx     what a wrong address shows, with status 404
     globals.css       theme tokens (light + .dark), utilities, keyframes, Lenis styles
   components/
-    ui/          primitives: Tag, ActionLink/ActionButton, Icon, ToolLogo, RollingLabel, Headline, PageLink
+    ui/          primitives: Tag, ActionLink/ActionButton, Icon, ToolLogo, RollingLabel, Headline, Opening, PageLink
     layout/      SiteFrame (what every page shares), SiteHeader, SiteFooter, Monogram, ThemeToggle, Providers
     stage/       StageProvider (which section and project is on screen)
-    sections/    Hero, ProjectBars, About, Tools, Experience, TryIt, TextSection, LocalTime
+    sections/    Hero, BuildStory, ProjectBars, About, Tools, Experience, TryIt, TextSection, LocalTime
     services/    ServiceList, Steps
     projects/    ProjectsSection, MoreProjects, ProjectImage, ProjectBadge
     panels/      PanelsProvider (which overlay is open)
@@ -73,9 +73,10 @@ at a time and returns focus to whatever opened the assistant.
 
 ## Design system
 
-Every project owns one colour. It fills the project's bar in the opening and
-its full-screen panel, and a small square of it marks the project everywhere
-else: the headline's full stop, the header, the Tools grid and the assistant.
+Every project owns one colour. It fills the project's full-screen panel and its
+bar on the page not found, and a small square of it marks the project everywhere
+else: the header, the Tools grid and the assistant. The headline's full stop and
+the loose pieces under the introduction use the featured projects' colours.
 `lib/tones.ts` works out readable text for any colour, and lifts one that
 would sink into the dark theme.
 
@@ -99,7 +100,7 @@ published. What stays in code is the interface itself: small labels such as
 
 | In Studio | Controls |
 | --- | --- |
-| **Homepage** | Headline, contact button, the sections and their order (the menu follows), sections of your own, the words in Try it, the assistant's greeting and starter questions, the closing words, the words on the page not found |
+| **Homepage** | Headline, contact button, the words beside the loose pieces and whether they show, the sections and their order (the menu follows), sections of your own, the words in Try it, the assistant's greeting and starter questions, the closing words, the words on the page not found |
 | **Profile** | Name, role, introduction, About me, availability, location, time zone, email, résumé PDF, links, the description in search results |
 | **Services page** | Whether it shows, its name in the menu, headline, introduction, button, the services (description, price, what each can include, related work) and the steps under How it works |
 | **Projects** | Order, which are featured, colour, Professional or Personal badge, description, tools, links, cover, and what it covers when there is no cover |
@@ -126,8 +127,8 @@ add its key to `SECTION_KEYS` in `lib/content.ts`, to the list in
 
 ### Featured projects
 
-Up to six projects are featured: a bar in the opening, a full-screen panel and
-a bar in the footer. Turn on **Feature on homepage** to choose them; the first
+Up to six projects are featured: a full-screen panel, a bar in the footer and
+one on the page not found. Turn on **Feature on homepage** to choose them; the first
 six by sort order are used, and if none are on, the first six projects are.
 `feature()` in `lib/content.ts` decides.
 
@@ -405,7 +406,7 @@ and `/studio` shows a setup notice instead of crashing.
 
 Cover images go through Sanity's CDN via `urlFor()` in `src/sanity/image.ts`,
 which applies the hotspot set in the Studio, so crops stay sensible at any
-aspect ratio. The first picture on the homepage goes through `/_next/image`
+aspect ratio. A picture on the first screen goes through `/_next/image`
 instead: from this site's own address a phone gets it a second sooner, and if
 that fails the CDN takes over.
 

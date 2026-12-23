@@ -18,6 +18,22 @@ import type {
 const homepage: Homepage = {
   headline: "I’m Mike. I build web apps, front and back",
   contactButton: "Let’s talk",
+  buildVisible: true,
+  buildHeading: "Every app starts as loose pieces.",
+  buildSteps: [
+    {
+      title: "The database gives them a place",
+      text: "I design the tables: what to keep, and how it all connects.",
+    },
+    {
+      title: "The API sets them moving",
+      text: "It checks each request, does the work and sends back an answer.",
+    },
+    {
+      title: "The interface makes them useful",
+      text: "The part people see and touch, on any size of screen.",
+    },
+  ],
   sections: [
     { key: "work", heading: "Work" },
     { key: "about", heading: "About" },

@@ -21,6 +21,7 @@ export const homepage = defineType({
   components: { input: BlanksNotice },
   groups: [
     { name: "opening", title: "Top of page", default: true },
+    { name: "build", title: "Pieces to app" },
     { name: "sections", title: "Sections" },
     { name: "ask", title: "Try it" },
     { name: "assistant", title: "Assistant" },
@@ -34,7 +35,7 @@ export const homepage = defineType({
       group: "opening",
       placeholder: text.headline,
       description:
-        "The large sentence at the top. The full stop is added for you, in the colour of the open project.",
+        "The large sentence at the top. The full stop is added for you, in the colour of your first project.",
       validation: (rule) => rule.max(80),
     }),
     defineField({
@@ -45,6 +46,47 @@ export const homepage = defineType({
       placeholder: text.contactButton,
       description: "In the menu. It goes to the end of the page.",
       validation: (rule) => rule.max(20),
+    }),
+    defineField({
+      name: "buildVisible",
+      title: "Show this part",
+      type: "boolean",
+      group: "build",
+      initialValue: text.buildVisible,
+      description:
+        "Coloured squares under your introduction that turn into a table, then requests, then a screen as people scroll. They use your featured projects’ colours.",
+    }),
+    defineField({
+      name: "buildHeading",
+      title: "Heading",
+      type: "string",
+      group: "build",
+      placeholder: text.buildHeading,
+      validation: (rule) => rule.max(48),
+    }),
+    defineField({
+      name: "buildSteps",
+      title: "Steps",
+      type: "array",
+      group: "build",
+      description:
+        "Three, in the order of the drawings: the table, the requests, the screen. With any other number the built-in ones show.",
+      of: [
+        defineArrayMember({
+          name: "step",
+          type: "object",
+          fields: [
+            defineField({
+              name: "title",
+              type: "string",
+              validation: (rule) => rule.required().max(40),
+            }),
+            defineField({ name: "text", type: "text", rows: 2, validation: (rule) => rule.max(90) }),
+          ],
+          preview: { select: { title: "title", subtitle: "text" } },
+        }),
+      ],
+      validation: (rule) => rule.length(text.buildSteps.length),
     }),
     defineField({
       name: "sections",

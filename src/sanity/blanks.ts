@@ -14,6 +14,11 @@ function builtInText(type: string, doc: Fields): Fields {
     case "homepage":
       return {
         ...DEFAULTS.homepage,
+        buildSteps: DEFAULTS.homepage.buildSteps.map((step, index) => ({
+          _key: `step-${index}`,
+          _type: "step",
+          ...step,
+        })),
         sections: DEFAULTS.homepage.sections.map((section) => ({
           _key: section.key,
           _type: "section",

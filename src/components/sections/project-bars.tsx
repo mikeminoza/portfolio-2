@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { ProjectBadge } from "@/components/projects/project-badge";
 import { ProjectImage, hasProjectImage } from "@/components/projects/project-image";
-import { Headline } from "@/components/ui/headline";
 import { Icon } from "@/components/ui/icons";
+import { Opening } from "@/components/ui/opening";
 import { PageLink } from "@/components/ui/page-link";
 import type { Project } from "@/lib/content";
 import { toneStyle } from "@/lib/tones";
@@ -31,10 +31,9 @@ export function ProjectBars({
 
   return (
     <div className={styles.opening}>
-      <div className={styles.say}>
-        <Headline text={headline} color={projects[open]?.color} />
-        <div className={styles.aside}>{children}</div>
-      </div>
+      <Opening headline={headline} color={projects[open]?.color}>
+        {children}
+      </Opening>
 
       <ul
         className={styles.bars}

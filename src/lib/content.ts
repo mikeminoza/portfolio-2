@@ -37,6 +37,11 @@ export type Homepage = {
   headline: string;
   /** In the menu; leads to the end of the page. */
   contactButton: string;
+  /** Under the introduction: coloured pieces that turn into an app. */
+  buildVisible: boolean;
+  buildHeading: string;
+  /** One for each drawing: a table, requests, a screen. */
+  buildSteps: { title: string; text?: string }[];
   sections: Section[];
   /** Above the projects that aren’t featured. */
   moreHeading: string;
@@ -175,7 +180,14 @@ const fetchOptions = { next: { revalidate: 60 } } as const;
  * generated from the real schema.
  */
 type HomepageResult =
-  | ({ [Key in Exclude<keyof Homepage, "sections" | "questions">]?: string | null } & {
+  | ({
+      [Key in Exclude<
+        keyof Homepage,
+        "sections" | "questions" | "buildVisible" | "buildSteps"
+      >]?: string | null;
+    } & {
+      buildVisible?: boolean | null;
+      buildSteps?: StepResult[] | null;
       sections?: (SectionResult | null)[] | null;
       questions?: (string | null)[] | null;
     })
@@ -193,9 +205,11 @@ type ServicesResult =
             projects?: (string | null)[] | null;
           } | null)[]
         | null;
-      steps?: ({ title?: string; text?: string | null } | null)[] | null;
+      steps?: StepResult[] | null;
     })
   | null;
+
+type StepResult = { title?: string; text?: string | null } | null;
 
 type SectionResult = {
   key?: string | null;
@@ -268,6 +282,11 @@ const strings = (value: (string | null)[] | null | undefined): string[] =>
 const written = (value: string | null | undefined, fallback: string): string =>
   value?.trim() || fallback;
 
+const readSteps = (steps: StepResult[] | null | undefined) =>
+  (steps ?? []).flatMap((step) =>
+    step?.title ? [{ title: step.title, text: step.text?.trim() || undefined }] : [],
+  );
+
 /** A page's large opening words. The page adds the full stop, as a coloured square. */
 const sentence = (value: string | null | undefined, fallback: string): string =>
   written(value?.trim().replace(/\.$/, ""), fallback);
@@ -319,10 +338,15 @@ async function fetchHomepage(): Promise<Homepage> {
 
   const sections = readSections(homepage.sections ?? []);
   const questions = strings(homepage.questions);
+  const buildSteps = readSteps(homepage.buildSteps);
 
   return {
     headline: sentence(homepage.headline, defaults.headline),
     contactButton: written(homepage.contactButton, defaults.contactButton),
+    buildVisible: homepage.buildVisible ?? defaults.buildVisible,
+    buildHeading: written(homepage.buildHeading, defaults.buildHeading),
+    buildSteps:
+      buildSteps.length === defaults.buildSteps.length ? buildSteps : defaults.buildSteps,
     sections: sections.length ? sections : defaults.sections,
     moreHeading: written(homepage.moreHeading, defaults.moreHeading),
     otherToolsHeading: written(homepage.otherToolsHeading, defaults.otherToolsHeading),
@@ -360,9 +384,7 @@ async function fetchServices(): Promise<ServicesPage> {
         ]
       : [],
   );
-  const steps = (page.steps ?? []).flatMap((step) =>
-    step?.title ? [{ title: step.title, text: step.text?.trim() || undefined }] : [],
-  );
+  const steps = readSteps(page.steps);
 
   return {
     visible: page.visible ?? defaults.visible,

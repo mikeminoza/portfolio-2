@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 
 /** The clock in a time zone, with its short name. */
 function formatter(timeZone: string) {
@@ -25,5 +26,10 @@ export function LocalTime({ timeZone }: { timeZone: string }) {
     return () => clearInterval(timer);
   }, [timeZone]);
 
-  return time ? <span className="border-l pl-4 tabular-nums">{time}</span> : null;
+  // Until the browser knows the time, a stand-in keeps its place on the line.
+  return (
+    <span className={cn("border-l pl-4 tabular-nums", !time && "invisible")}>
+      {time || "12:00 PM PHT"}
+    </span>
+  );
 }

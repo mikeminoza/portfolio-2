@@ -1,0 +1,30 @@
+.opening {
+  display: grid;
+  align-content: space-between;
+  gap: clamp(1.5rem, 4svh, 2.5rem);
+  padding: clamp(6rem, 16svh, 10rem) var(--edge) clamp(2rem, 6svh, 3.5rem);
+}
+
+.aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+  font-size: clamp(1.0625rem, 1.3vw, 1.3125rem);
+  line-height: 1.45;
+  letter-spacing: -0.012em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aside {
+    animation: arrive 0.9s 0.5s both;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}

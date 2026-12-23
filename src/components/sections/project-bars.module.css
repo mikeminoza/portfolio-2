@@ -2,25 +2,6 @@
   display: grid;
   grid-template-rows: 1fr auto;
   min-height: 100svh;
-  padding-top: clamp(5.25rem, 12svh, 7rem);
-}
-
-.say {
-  display: grid;
-  align-content: space-between;
-  gap: clamp(1.25rem, 3svh, 2rem);
-  padding: 0 var(--edge) clamp(1.5rem, 4svh, 2.5rem);
-}
-
-.aside {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 1rem 3rem;
-  font-size: clamp(1.0625rem, 1.3vw, 1.3125rem);
-  line-height: 1.45;
-  letter-spacing: -0.012em;
 }
 
 .bars {
@@ -188,20 +169,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .aside {
-    animation: arrive 0.9s 0.5s both;
-  }
-
   .bar {
     animation: grow 1s var(--glide) both;
     animation-delay: calc(var(--n) * 70ms);
-  }
-}
-
-@keyframes arrive {
-  from {
-    opacity: 0;
-    translate: 0 0.75rem;
   }
 }
 

@@ -1,25 +1,24 @@
 import { ResumeButton } from "@/components/resume/resume-button";
 import { LocalTime } from "@/components/sections/local-time";
-import { ProjectBars } from "@/components/sections/project-bars";
+import { BuildStory } from "@/components/sections/build-story";
 import { Icon } from "@/components/ui/icons";
-import type { Profile, Project } from "@/lib/content";
+import { Opening } from "@/components/ui/opening";
+import type { Homepage, Profile } from "@/lib/content";
 
-/** The opening: who he is on top, his projects as the colour underneath. */
+/** The opening: who he is on top, then how the pieces of an app come together. */
 export function Hero({
   profile,
-  headline,
-  projects,
+  homepage,
+  colors,
 }: {
   profile: Profile;
-  headline: string;
-  projects: Project[];
+  homepage: Homepage;
+  /** Of the featured projects, in order. */
+  colors: string[];
 }) {
   return (
     <section id="home" data-section>
-      <ProjectBars
-        headline={headline}
-        projects={projects}
-      >
+      <Opening headline={homepage.headline} color={colors[0]}>
         <p className="max-w-[34rem] text-pretty">{profile.introduction}</p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4 text-base">
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
@@ -40,7 +39,10 @@ export function Hero({
             </ResumeButton>
           )}
         </div>
-      </ProjectBars>
+      </Opening>
+      {homepage.buildVisible && colors.length > 0 && (
+        <BuildStory heading={homepage.buildHeading} steps={homepage.buildSteps} colors={colors} />
+      )}
     </section>
   );
 }
