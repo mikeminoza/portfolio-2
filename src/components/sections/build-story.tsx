@@ -260,6 +260,8 @@ export function BuildStory({
 
     // Reports once as soon as it starts, which is what draws the first time.
     const sizes = new ResizeObserver(() => {
+      // And once more when the page is left, with nothing there to measure.
+      if (!section.isConnected) return;
       measure();
       request();
     });
